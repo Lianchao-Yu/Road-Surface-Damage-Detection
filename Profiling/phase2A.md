@@ -118,15 +118,30 @@ decoder overlap.
 | EOF handling | Async drained all 157 frames and exited cleanly |
 | `--max-frames` | Verified with 50 frames / 50 output frames |
 
-Current validation is aggregate only. A per-frame comparison of class,
-confidence, bounding box and frame ID is still pending:
+A per-frame comparison is now performed by
+`scripts/verify_sync_async_parity.sh`: both binaries write a JSONL dump with
+`--dump-detections`, and `tools/compare_detections` matches detections per
+frame by class and IoU.
 
-```text
-distance(frame_id, class_id, score, x1, y1, x2, y2)
+| Per-frame check | Result |
+|---|---|
+| Frames | 157 / 157 matched (frame_id and pts_us) |
+| Detections | 97 / 97 matched, 0 unmatched on either side |
+| Max score delta | 0 |
+| Max box delta | 0 px |
+| Result | PASS with 2 slots and 4 slots |
+
+```bash
+./scripts/verify_sync_async_parity.sh \
+  build/cuda-trt/road_damage_video \
+  build/cuda-trt/road_damage_async \
+  build/cuda-trt/tools/compare_detections
 ```
 
-The matching detection count is not sufficient to claim full per-frame
-equivalence.
+The check is registered in CTest as `SyncAsyncParity` (label `integration`).
+It exits 77 and is reported as skipped when the local video/engine fixtures
+are not present. Identical inputs and a deterministic engine explain the zero
+delta: only the scheduling changed between the two pipelines, not the numbers.
 
 ## **7. Observations and Analysis**
 
@@ -199,7 +214,7 @@ Remaining risks:
 | Uniform benchmark measurement | Done | Sync app now reports wall-clock after init; async uses wall-clock after init |
 | Nsight Systems timeline | Done | `Nsight/async_pipeline_2slots.nsys-rep` (2026.5.1-compatible); Nsight Compute blocked by counter permission |
 | FrameSlot lifecycle / thread safety | Partial | Ownership and join order audited; stress tests and state assertions pending |
-| Per-frame correctness comparison | Pending | Aggregate count matches; compare class/score/box/frame_id per frame |
+| Per-frame correctness comparison | Done | 157/157 frames and 97/97 detections match, score/box delta 0; CTest `SyncAsyncParity` |
 | Queue latency tuning | Pending | 2 slots recommended for latency; tune queue capacities |
 
 ## **10. Caveats**
@@ -213,7 +228,8 @@ Remaining risks:
 
 ## **11. Next Steps**
 
-1. Add per-frame detection comparison and record the result in this document.
+1. Per-frame detection comparison is done: `SyncAsyncParity` passes with 2 and
+   4 slots. Re-run it for every new model/engine and video resolution.
 2. Replace the FFmpeg-to-pinned copy with a decode-into-pinned path if profiling
    shows it matters.
 3. Add slot-state assertions and queue stress tests.

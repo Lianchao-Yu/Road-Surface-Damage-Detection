@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "road_damage/detection_dump.hpp"
 #include "road_damage/io/video_source.hpp"
 #include "road_damage/postprocess_cpu.hpp"
 #include "road_damage/preprocess_GPU.hpp"
@@ -38,6 +39,7 @@ struct Options {
     int max_frames = 0;  // 0 = all frames
     int warmup_frames = 5;
     int print_detections = 0;  // print first N frames' detections
+    std::string dump_path;     // optional JSONL per-frame detection dump
     bool write_video = true;
     bool display = false;
 };
@@ -123,7 +125,7 @@ void usage(const char* argv0) {
     std::cout << "usage: " << argv0
               << " --video PATH [--engine PATH] [--out PATH] [--conf 0.25] [--iou 0.45]\n"
               << "       [--max-frames N] [--warmup N] [--no-write] [--display]\n"
-              << "       [--print-detections N]\n"
+              << "       [--print-detections N] [--dump-detections PATH]\n"
               << "\n"
               << "  --video PATH    local MP4/RTSP input\n"
               << "  --engine PATH   TensorRT engine (default models/best.engine)\n"
@@ -132,7 +134,8 @@ void usage(const char* argv0) {
               << "  --warmup N      frames excluded from timing statistics (default 5)\n"
               << "  --no-write      run inference without encoding an output video\n"
               << "  --display       show frames with cv::imshow (requires a display)\n"
-              << "  --print-detections N  print detections for the first N frames\n";
+              << "  --print-detections N  print detections for the first N frames\n"
+              << "  --dump-detections PATH  write per-frame detections as JSONL\n";
 }
 
 bool parse_options(int argc, char** argv, Options& options) {
@@ -162,6 +165,8 @@ bool parse_options(int argc, char** argv, Options& options) {
             options.warmup_frames = std::stoi(need_value("--warmup"));
         } else if (arg == "--print-detections") {
             options.print_detections = std::stoi(need_value("--print-detections"));
+        } else if (arg == "--dump-detections") {
+            options.dump_path = need_value("--dump-detections");
         } else if (arg == "--no-write") {
             options.write_video = false;
         } else if (arg == "--display") {
@@ -247,6 +252,12 @@ int main(int argc, char** argv) {
     Options options;
     if (!parse_options(argc, argv, options)) {
         return 2;
+    }
+
+    rd::dump::DetectionDumper dumper;
+    if (!options.dump_path.empty() && !dumper.open(options.dump_path)) {
+        std::cerr << "failed to open detection dump: " << options.dump_path << "\n";
+        return 1;
     }
 
     if (cudaSetDevice(0) != cudaSuccess) {
@@ -448,6 +459,13 @@ int main(int argc, char** argv) {
         std::vector<Detection> detections =
             postprocessing::PostProcessing_yolo(outputs, meta, options.conf, options.iou);
         const auto t3 = std::chrono::steady_clock::now();
+
+        if (!dumper.write(frame.frame_id, frame.pts_us, detections)) {
+            std::cerr << "failed to write detection dump: " << options.dump_path << "\n";
+            failed = true;
+            stop_requested = true;
+            break;
+        }
 
         draw_frame(frame, detections, colors, canvas_ready, canvas);
         const auto t4 = std::chrono::steady_clock::now();

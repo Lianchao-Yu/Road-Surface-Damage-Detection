@@ -1,5 +1,6 @@
 #include "road_damage/async_pipeline.hpp"
 
+#include "road_damage/detection_dump.hpp"
 #include "road_damage/frame_queue.hpp"
 #include "road_damage/frame_slot.hpp"
 #include "road_damage/io/video_source.hpp"
@@ -139,6 +140,7 @@ struct AsyncPipeline::Impl
     std::unique_ptr<io::FFmpegVideoSource> source;
     trt::TensorRTBackend backend;
     cv::VideoWriter writer;
+    rd::dump::DetectionDumper dumper;
 
     std::vector<std::unique_ptr<FrameSlot>> slot_storage;
     FrameQueue<FrameSlot*> free_queue;
@@ -281,6 +283,13 @@ struct AsyncPipeline::Impl
                 cleanup();
                 return false;
             }
+        }
+
+        if (!cfg.dump_detections_path.empty() &&
+            !dumper.open(cfg.dump_detections_path)) {
+            set_error("failed to open detection dump: " + cfg.dump_detections_path);
+            cleanup();
+            return false;
         }
 
         trt::TensorView in_view;
@@ -449,6 +458,7 @@ private:
         if (writer.isOpened()) {
             writer.release();
         }
+        dumper.close();
         release_slots();
         backend.resetResources();
         inputs.clear();
@@ -551,6 +561,11 @@ private:
             std::vector<Detection> detections =
                 postprocessing::PostProcessing_yolo(outputs, letterbox, cfg.conf_threshold,
                                                     cfg.iou_threshold);
+
+            if (!dumper.write(slot->frame_id, slot->pts_us, detections)) {
+                fail("failed to write detection dump");
+                break;
+            }
 
             cv::Mat canvas = slot->wrapAsMat();
             draw_detections(canvas, detections, slot->frame_id);

@@ -529,30 +529,6 @@ namespace trt
       return (it != pImpl->deviceBuffers.end()) ? it->second : nullptr;
    }
 
-   const std::vector<std::string> &TensorRTBackend::getInputNames() const
-   {
-      static const std::vector<std::string> empty;
-      return (pImpl != nullptr) ? pImpl->inputTensorsNames : empty;
-   }
-
-   const std::vector<std::string> &TensorRTBackend::getOutputNames() const
-   {
-      static const std::vector<std::string> empty;
-      return (pImpl != nullptr) ? pImpl->outputTensorsNames : empty;
-   }
-
-   nvinfer1::Dims TensorRTBackend::getTensorShape(const std::string &name) const
-   {
-      if (pImpl == nullptr || pImpl->engine == nullptr)
-      {
-         return nvinfer1::Dims{};
-      }
-
-      // Engine shape is enough for callers that need to provide an explicit
-      // batch dimension. Dynamic H/W tensors should use the engine profile.
-      return pImpl->engine->getTensorShape(name.c_str());
-   }
-
    // Reset resource
    void TensorRTBackend::resetResources()
    {
@@ -609,5 +585,27 @@ namespace trt
          cudaStreamDestroy(pImpl->stream);
          pImpl->stream = nullptr;
       }
+   }
+
+   // return tensor name & shape
+   //ps:返回常量引用
+   const std::vector<std::string> &TensorRTBackend::getInputNames() const
+   {
+      static const std::vector<std::string> kEmpty;
+      return pImpl ? pImpl->inputTensorsNames : kEmpty;
+   }
+   const std::vector<std::string>& TensorRTBackend::getOutputNames() const
+   {
+      static const std::vector<std::string> kEmpty;
+      return pImpl ? pImpl->outputTensorsNames : kEmpty;
+   }
+   nvinfer1::Dims TensorRTBackend::getTensorShape(const std::string &name) const
+   {
+      // Get a tensor's input dimention. [N, C, H, W]
+      if (!pImpl || !pImpl->engine)
+      {
+         return nvinfer1::Dims{};
+      }
+      return pImpl->engine->getTensorShape(name.c_str());
    }
 };

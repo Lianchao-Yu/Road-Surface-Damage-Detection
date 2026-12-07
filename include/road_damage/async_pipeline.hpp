@@ -11,6 +11,10 @@ namespace rd::pipeline
         std::string engine_path = "models/best.engine";
         std::string output_path;
 
+        // Optional JSONL dump of per-frame detections, used by the sync/async
+        // parity check (tools/compare_detections).
+        std::string dump_detections_path;
+
         float conf_threshold = 0.25f;
         float iou_threshold = 0.45f;
 

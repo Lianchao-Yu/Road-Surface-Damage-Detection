@@ -17,7 +17,8 @@ struct Options {
 void usage(const char* argv0) {
     std::cout << "usage: " << argv0
               << " --video PATH [--engine PATH] [--out PATH] [--conf 0.25] [--iou 0.45]\n"
-              << "       [--slots N] [--max-frames N] [--warmup N] [--no-write] [--display]\n";
+              << "       [--slots N] [--max-frames N] [--warmup N] [--no-write] [--display]\n"
+              << "       [--dump-detections PATH]\n";
 }
 
 bool parse(int argc, char** argv, Options& options) {
@@ -51,6 +52,8 @@ bool parse(int argc, char** argv, Options& options) {
             options.config.warmup_frames = options.warmup;
         } else if (arg == "--no-write") {
             options.config.write_video = false;
+        } else if (arg == "--dump-detections") {
+            options.config.dump_detections_path = need_value("--dump-detections");
         } else if (arg == "--display") {
             options.config.display = true;
         } else if (arg == "--help" || arg == "-h") {

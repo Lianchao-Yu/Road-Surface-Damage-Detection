@@ -228,6 +228,26 @@ if(RD_BUILD_TOOLS)
     add_subdirectory(tools)
 endif()
 
+# End-to-end integration: sync vs async per-frame detection parity. The script
+# exits 77 when the local video/engine fixtures are absent, which CTest reports
+# as skipped.
+if(RD_BUILD_TESTS AND TARGET road_damage_video AND TARGET road_damage_async
+   AND TARGET compare_detections)
+    add_test(
+        NAME SyncAsyncParity
+        COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_sync_async_parity.sh"
+                $<TARGET_FILE:road_damage_video>
+                $<TARGET_FILE:road_damage_async>
+                $<TARGET_FILE:compare_detections>
+    )
+    set_tests_properties(SyncAsyncParity PROPERTIES
+        SKIP_RETURN_CODE 77
+        TIMEOUT 900
+        LABELS integration
+    )
+    message(STATUS "SyncAsyncParity: enabled")
+endif()
+
 message(STATUS "road_damage ${PROJECT_VERSION}")
 message(STATUS "  CUDA      : ${RD_ENABLE_CUDA}")
 message(STATUS "  TensorRT  : ${RD_ENABLE_TENSORRT}")
