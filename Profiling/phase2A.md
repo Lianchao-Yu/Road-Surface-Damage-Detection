@@ -143,6 +143,10 @@ It exits 77 and is reported as skipped when the local video/engine fixtures
 are not present. Identical inputs and a deterministic engine explain the zero
 delta: only the scheduling changed between the two pipelines, not the numbers.
 
+The 157-frame result above refers to the original 720x1280 `test1.mp4`, which
+was later replaced by three UHD recordings. The 12-video corpus parity results
+(900 frames each, 720p through 4K) are in [phase2B.md](phase2B.md).
+
 ## **7. Observations and Analysis**
 
 ### Where the gain comes from.

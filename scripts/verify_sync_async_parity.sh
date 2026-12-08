@@ -22,7 +22,7 @@ ASYNC_BIN=$2
 CMP_BIN=$3
 
 REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-VIDEO=${VIDEO:-"$REPO_DIR/dataset/testVideo/test1.mp4"}
+VIDEO=${VIDEO:-"$REPO_DIR/dataset/video/uniform/test1_720p.mp4"}
 ENGINE=${ENGINE:-"$REPO_DIR/models/best.engine"}
 MAX_FRAMES=${MAX_FRAMES:-0}
 SLOTS=${SLOTS:-2}
