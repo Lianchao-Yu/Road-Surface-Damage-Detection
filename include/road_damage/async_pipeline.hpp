@@ -40,6 +40,10 @@ namespace rd::pipeline
         double decode_ms_p95 = 0.0;
         double infer_ms_p50 = 0.0;
         double infer_ms_p95 = 0.0;
+        double postprocess_ms_p50 = 0.0;
+        double postprocess_ms_p95 = 0.0;
+        double draw_ms_p50 = 0.0;
+        double draw_ms_p95 = 0.0;
         double encode_ms_p50 = 0.0;
         double encode_ms_p95 = 0.0;
     };

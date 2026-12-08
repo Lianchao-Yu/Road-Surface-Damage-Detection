@@ -187,6 +187,8 @@ struct AsyncPipeline::Impl
     std::vector<double> e2e_ms;
     std::vector<double> decode_ms;
     std::vector<double> infer_ms;
+    std::vector<double> postprocess_ms;
+    std::vector<double> draw_ms;
     std::vector<double> encode_ms;
 
     bool init() {
@@ -377,6 +379,10 @@ struct AsyncPipeline::Impl
         snapshot.decode_ms_p95 = percentile95(decode_ms);
         snapshot.infer_ms_p50 = median(infer_ms);
         snapshot.infer_ms_p95 = percentile95(infer_ms);
+        snapshot.postprocess_ms_p50 = median(postprocess_ms);
+        snapshot.postprocess_ms_p95 = percentile95(postprocess_ms);
+        snapshot.draw_ms_p50 = median(draw_ms);
+        snapshot.draw_ms_p95 = percentile95(draw_ms);
         snapshot.encode_ms_p50 = median(encode_ms);
         snapshot.encode_ms_p95 = percentile95(encode_ms);
         return snapshot;
@@ -507,6 +513,8 @@ private:
             slot->start_time = start;
             slot->decode_ms = elapsed_ms(start, Clock::now());
             slot->infer_ms = 0.0;
+            slot->postprocess_ms = 0.0;
+            slot->draw_ms = 0.0;
             slot->encode_ms = 0.0;
             slot->e2e_ms = 0.0;
 
@@ -556,19 +564,24 @@ private:
                 break;
             }
 
-            slot->infer_ms = elapsed_ms(start, Clock::now());
+            const auto infer_end = Clock::now();
+            slot->infer_ms = elapsed_ms(start, infer_end);
 
+            const auto post_start = Clock::now();
             std::vector<Detection> detections =
                 postprocessing::PostProcessing_yolo(outputs, letterbox, cfg.conf_threshold,
                                                     cfg.iou_threshold);
+            slot->postprocess_ms = elapsed_ms(post_start, Clock::now());
 
             if (!dumper.write(slot->frame_id, slot->pts_us, detections)) {
                 fail("failed to write detection dump");
                 break;
             }
 
+            const auto draw_start = Clock::now();
             cv::Mat canvas = slot->wrapAsMat();
             draw_detections(canvas, detections, slot->frame_id);
+            slot->draw_ms = elapsed_ms(draw_start, Clock::now());
 
             {
                 std::lock_guard<std::mutex> lock(stats_mutex);
@@ -622,6 +635,8 @@ private:
                     e2e_ms.push_back(slot->e2e_ms);
                     decode_ms.push_back(slot->decode_ms);
                     infer_ms.push_back(slot->infer_ms);
+                    postprocess_ms.push_back(slot->postprocess_ms);
+                    draw_ms.push_back(slot->draw_ms);
                     encode_ms.push_back(slot->encode_ms);
                 }
                 ++stats.encoded_frames;

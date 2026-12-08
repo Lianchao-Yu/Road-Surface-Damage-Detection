@@ -1,24 +1,35 @@
 # Phase 2A Async Video Pipeline Performance Analysis
 
-**Date:** 2026-11-27
+**Date:** 2026-11-27 (original); re-run 2026-12-07 on the 4K corpus
 
-**Scope:** Three-stage asynchronous overlap for the single-stream YOLO pipeline: decode, GPU worker (preprocess + inference + postprocess), and encode. Video decode and encode remain software implementations.
+**Scope:** Three-stage asynchronous overlap for the single-stream YOLO pipeline:
+decode, GPU worker (H2D + preprocess + inference + postprocess + draw), and
+encode. Video decode and encode remain software implementations. This version
+replaces the retired 720x1280 `test1.mp4` results with the new 3-scene x
+4-resolution corpus.
 
 ## **1. Test Setup**
 
 | Item | Configuration |
 |---|---|
 | CPU | Intel Core i7-12700H, 10 cores / 20 threads |
-| GPU | NVIDIA GeForce RTX 4060 Laptop GPU, 8 GB, driver 621.14 |
+| GPU | NVIDIA GeForce RTX 4060 Laptop GPU, 8 GB |
 | Platform | WSL2, Ubuntu, CUDA 13.5, TensorRT 11.4 |
 | Video decode | FFmpeg `libavcodec`, software H.264 |
 | Video encode | OpenCV `VideoWriter`, software `mpeg4` |
 | Model | `models/best.engine` (YOLO, 4 classes) |
 | Preprocess | `launchFusedPreprocess`, output directly into TensorRT input buffer |
 | Async implementation | `rd_pipeline`, `road_damage_async` |
-| Sync baseline | `road_damage_video` |
-| Input | `dataset/testVideo/test1.mp4`, 720x1280, 29 fps, 157 frames |
-| Measurement | 10 warmup frames, 3 runs, wall-clock after initialization |
+| Sync baseline | `road_damage_video`, GPU preprocessing |
+| Input | `dataset/video/uniform/test1_{720p,1080p,1440p,4k}.mp4`, 900 frames each |
+| Measurement | 10 warmup frames, wall-clock after init, one run per cell |
+
+```bash
+./build/cuda-trt/road_damage_async --video dataset/video/uniform/test1_4k.mp4 \
+  --engine models/best.engine --slots 2 --out /tmp/async_4k.mp4 --warmup 10
+./build/cuda-trt/road_damage_async --video dataset/video/uniform/test1_4k.mp4 \
+  --engine models/best.engine --slots 2 --no-write --warmup 10
+```
 
 The async pipeline uses:
 
@@ -33,10 +44,10 @@ Encoder
 
 `FrameSlot` owns the host BGR frame, device staging buffer, metadata and stage
 timings. TensorRT input/output buffers remain backend-owned and are reused.
+Throughput and stage tables use the test1 scene; per-frame parity covers all
+three scenes in section 6.
 
 ## **2. Pinned Memory / H2D Path**
-
-The async path does use pinned host memory:
 
 | Buffer | Allocation | Current use |
 |---|---|---|
@@ -44,92 +55,121 @@ The async path does use pinned host memory:
 | `FrameSlot::d_bgr` | `cudaMalloc` | H2D destination / preprocess input |
 | TensorRT input | backend `cudaMalloc` | Preprocess output |
 
-Therefore the H2D source is pinned, not pageable:
-
 ```text
 FFmpeg pageable frame
   -> CPU memcpy into pinned FrameSlot::h_bgr
   -> cudaMemcpyAsync to FrameSlot::d_bgr
 ```
 
-There is still one CPU copy from the FFmpeg decode buffer into the pinned slot.
-This is not a pageable-H2D problem; it is a remaining copy path. Future work could
-decode directly into a pinned slot or use NVDEC to avoid it.
+The H2D source is pinned, but the CPU copy from the FFmpeg buffer into the slot
+remains. At 4K it becomes the dominant decode-side cost (section 7).
 
 ## **3. End-to-End Results With Encoding**
 
-Wall-clock throughput is computed from after pipeline initialization and
-includes all frames, including the 10 warmup frames. Throughput varied by roughly
-5-10% between runs on WSL2; ranges are shown where needed.
+### Throughput
 
-| Pipeline | Throughput | E2E p50 | E2E p95 | Speedup |
+| Resolution | Sync fps | Async 2 fps | Speedup | Async 3 fps | Speedup | Async 4 fps | Speedup |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 720p | 80.6 | 136.3 | 1.69x | 138.4 | 1.72x | 145.9 | 1.81x |
+| 1080p | 40.4 | 69.4 | 1.72x | 62.1 | 1.54x | 70.0 | 1.73x |
+| 1440p | 23.5 | 37.9 | 1.61x | 33.4 | 1.42x | 36.3 | 1.55x |
+| 4K | 10.4 | 16.2 | 1.55x | 15.2 | 1.46x | 15.6 | 1.50x |
+
+### Latency (p50 / p95)
+
+| Resolution | Sync | Async 2 | Async 3 | Async 4 |
 |---|---:|---:|---:|---:|
-| Sync | 80-85 fps | ~10.8 ms | ~13.1 ms | 1.00x |
-| Async, 2 slots | 121-125 fps | ~13.3 ms | ~18.0 ms | **~1.45-1.57x** |
-| Async, 3 slots | 126-137 fps | ~18.9 ms | ~22.8 ms | **~1.55-1.61x** |
-| Async, 4 slots | 133-138 fps | ~24.8 ms | ~28.0 ms | **~1.56-1.66x** |
+| 720p | 12.16 / 14.04 ms | 13.70 / 17.08 ms | 20.75 / 24.52 ms | 26.08 / 30.31 ms |
+| 1080p | 25.54 / 28.35 ms | 27.68 / 32.06 ms | 46.12 / 61.97 ms | 55.90 / 61.85 ms |
+| 1440p | 43.68 / 49.31 ms | 51.65 / 57.97 ms | 86.54 / 102.15 ms | 107.49 / 120.52 ms |
+| 4K | 98.94 / 107.53 ms | 122.10 / 135.26 ms | 184.41 / 210.57 ms | 247.91 / 270.42 ms |
 
-Representative stage medians:
+### Stage medians (sync vs async 2 slots)
 
-| Pipeline | Decode | Infer | Encode | Effective wall ms/frame |
-|---|---:|---:|---:|---:|
-| Sync | ~0.51 ms | ~3.89 ms | ~6.05 ms | ~12 ms |
-| Async, 2 slots | ~0.78 ms | ~3.50 ms | ~6.00 ms | ~8.0 ms |
+| Resolution | Sync decode | Sync infer | Sync encode | Async decode | Async infer | Async encode |
+|---|---:|---:|---:|---:|---:|---:|
+| 720p | 0.61 ms | 4.44 ms | 6.01 ms | 0.84 ms | 3.83 ms | 6.45 ms |
+| 1080p | 1.05 ms | 7.37 ms | 13.63 ms | 2.02 ms | 5.61 ms | 13.81 ms |
+| 1440p | 1.99 ms | 11.46 ms | 24.32 ms | 3.86 ms | 7.34 ms | 25.81 ms |
+| 4K | 4.57 ms | 19.43 ms | 55.15 ms | 7.15 ms | 19.78 ms | 61.33 ms |
 
-The sync pipeline sums the stages; the async pipeline overlaps encoding with
-GPU work:
-
-```text
-max(GPU pipeline, encode) + queue/launch overhead
-```
+With encoding, the sync GPU infer stage is inflated at 1440p/4K because the GPU
+idles during the 24-55 ms encode and loses its boosted state. The async worker
+overlaps encode with GPU work, but at 4K the encode thread itself becomes the
+limit: 61.33 ms/frame means about 16.3 fps, and the measured 16.2 fps confirms
+that 4K async is encode-bound. The async infer stage is also higher than its
+no-encode value at 4K (19.78 vs 7.98 ms) because the worker finishes early and
+waits behind the encoder, so the GPU drops out of boost between frames.
 
 ## **4. Slot Count Tradeoff**
 
-| Slots | Throughput | E2E p50 | E2E p95 | Use Case |
-|---:|---:|---:|---:|---|
-| 2 | 121-125 fps | ~13.3 ms | ~18.0 ms | Real-time / low latency |
-| 3 | 126-137 fps | ~18.9 ms | ~22.8 ms | Balanced |
-| 4 | 133-138 fps | ~24.8 ms | ~28.0 ms | Offline maximum throughput |
+| Resolution | 2 fps | 3 fps | 4 fps | 2 p50 | 3 p50 | 4 p50 |
+|---|---:|---:|---:|---:|---:|---:|
+| 720p | 136.3 | 138.4 | 145.9 | 13.70 ms | 20.75 ms | 26.08 ms |
+| 1080p | 69.4 | 62.1 | 70.0 | 27.68 ms | 46.12 ms | 55.90 ms |
+| 1440p | 37.9 | 33.4 | 36.3 | 51.65 ms | 86.54 ms | 107.49 ms |
+| 4K | 16.2 | 15.2 | 15.6 | 122.10 ms | 184.41 ms | 247.91 ms |
 
-More slots add queue depth and increase end-to-end latency. Two slots already
-deliver most of the gain while keeping p50 latency close to the synchronous
-baseline.
+More slots add queue depth and increase end-to-end latency, but give no
+consistent throughput gain. With encoding the pipeline is limited by the
+encoder, so extra slots only buffer more frames. Two slots remain the default
+for both latency and throughput.
 
 ## **5. Results Without Encoding**
 
-Without encoding, the gain is small and noisier:
+| Resolution | Sync fps | Async 2 fps | Async 3 fps | Async 4 fps | Best speedup |
+|---|---:|---:|---:|---:|---:|
+| 720p | 178.9 | 219.8 | 232.7 | 235.1 | 1.31x |
+| 1080p | 129.4 | 178.9 | 190.3 | 197.4 | 1.53x |
+| 1440p | 92.7 | 152.8 | 150.0 | 158.7 | 1.71x |
+| 4K | 56.5 | 91.6 | 95.8 | 96.2* | 1.70x |
 
-| Pipeline | Throughput (approx.) | E2E p50 | Speedup |
-|---|---:|---:|---:|
-| Sync | 165-186 fps | 4.3-4.8 ms | 1.00x |
-| Async, 2 slots | ~197 fps | 7.3-7.7 ms | ~1.06-1.19x |
-| Async, 4 slots | 175-208 fps | 14.4-16.8 ms | ~1.06-1.12x |
+\* 4K 4-slot single run measured 86.2 fps; repeated runs measured 75.4-102.5
+fps, median 96.2, so the 4K 4-slot cell is within noise.
 
-This confirms that the major Phase 2A gain comes from encoder overlap, not from
-decoder overlap.
+Async 2-slot stage medians:
+
+| Resolution | Decode | H2D + pre + infer | Post | Draw | E2E p50 | Wall ms/frame |
+|---|---:|---:|---:|---:|---:|---:|
+| 720p | 0.92 ms | 3.65 ms | 0.03 ms | 0.07 ms | 7.78 ms | 4.55 ms |
+| 1080p | 2.28 ms | 4.58 ms | 0.03 ms | 0.08 ms | 10.02 ms | 5.59 ms |
+| 1440p | 4.25 ms | 5.42 ms | 0.04 ms | 0.09 ms | 11.62 ms | 6.55 ms |
+| 4K | 9.82 ms | 7.98 ms | 0.06 ms | 0.13 ms | 18.52 ms | 10.91 ms |
+
+Async draw is much cheaper than sync draw (0.13 vs 2.60 ms at 4K) because the
+worker draws directly on the pinned BGR frame, while the sync path copies the
+4K frame into an OpenCV canvas first.
+
+### Nsight Systems 4K
+
+`Nsight/phase2b_4k_async_2slots.nsys-rep` (600 frames, 2 slots):
+
+- GPU kernels: about 2.0 ms/frame, 13.4% of the captured span; the GPU is idle
+  most of the time.
+- H2D: 3.19 ms/frame (12.4 MB, about 3.9 GB/s).
+- Preprocess kernel: 50.8 us/frame (2.5% of kernel time).
+- Decode thread: 9.82 ms/frame, the largest stage.
+
+At 4K without encoding the pipeline is decode-bound: decode 9.82 ms vs worker
+8.17 ms, while GPU compute is only about 2.0 ms/frame. Removing the pinned copy
+(or NVDEC) is the highest-leverage next step.
 
 ## **6. Detection and Output Validation**
 
-| Check | Result |
-|---|---|
-| Sync output | 157 frames, 720x1280, `mpeg4` |
-| Async output | 157 frames, 720x1280, `mpeg4` |
-| Detection count | 97 detections over 157 frames for both paths |
-| EOF handling | Async drained all 157 frames and exited cleanly |
-| `--max-frames` | Verified with 50 frames / 50 output frames |
+All 12 corpus files (3 scenes x 4 resolutions, 900 frames each) were processed
+by both pipelines and compared per frame by class and IoU. All pass with zero
+unmatched detections and zero score/box delta (test1 shown):
 
-A per-frame comparison is now performed by
-`scripts/verify_sync_async_parity.sh`: both binaries write a JSONL dump with
-`--dump-detections`, and `tools/compare_detections` matches detections per
-frame by class and IoU.
+| Resolution | Frames | Detections | Unmatched | Max delta | Result |
+|---|---:|---:|---:|---:|---|
+| 720p | 900 | 134 | 0 | 0 | PASS |
+| 1080p | 900 | 143 | 0 | 0 | PASS |
+| 1440p | 900 | 139 | 0 | 0 | PASS |
+| 4K | 900 | 153 | 0 | 0 | PASS |
 
-| Per-frame check | Result |
-|---|---|
-| Frames | 157 / 157 matched (frame_id and pts_us) |
-| Detections | 97 / 97 matched, 0 unmatched on either side |
-| Max score delta | 0 |
-| Max box delta | 0 px |
-| Result | PASS with 2 slots and 4 slots |
+4-slot parity was spot-checked on `test1_720p` and `test1_4k`: both PASS with
+zero unmatched detections. With encoding, every async run reported
+`decoded=900 inferred=900 encoded=900` and wrote a complete output video.
 
 ```bash
 ./scripts/verify_sync_async_parity.sh \
@@ -139,60 +179,57 @@ frame by class and IoU.
 ```
 
 The check is registered in CTest as `SyncAsyncParity` (label `integration`).
-It exits 77 and is reported as skipped when the local video/engine fixtures
-are not present. Identical inputs and a deterministic engine explain the zero
-delta: only the scheduling changed between the two pipelines, not the numbers.
 
-The 157-frame result above refers to the original 720x1280 `test1.mp4`, which
-was later replaced by three UHD recordings. The 12-video corpus parity results
-(900 frames each, 720p through 4K) are in [phase2B.md](phase2B.md).
-
-## **7. Observations and Analysis**
+## **7. Observations**
 
 ### Where the gain comes from.
-The real gain comes from overlapping software encoding with GPU inference. In
-the synchronous loop the frame cost is approximately:
+With encoding, async improves throughput by 1.55x-1.72x (2 slots) because the
+encoder runs while the GPU worker processes the next frame. The gain is largest
+at 720p/1080p where encode (6-14 ms) and GPU work (4-8 ms) are comparable; at
+4K the encode thread is 61 ms and the pipeline is encode-bound.
 
-```text
-decode + preprocess + infer + postprocess + draw + encode
-```
+Without encoding, async improves by 1.23x-1.70x. The gain grows with resolution
+because the independent decode thread hides more of the decode cost; at 4K the
+pipeline is decode-bound.
 
-In the async loop the encoder consumes completed frames from `encode_queue`
-while the GPU worker processes the next frame. Wall-clock throughput improves
-from about 80-85 fps to 121-138 fps, or roughly 1.45x-1.66x depending on slot
-count.
-
-### Bottleneck.
-After encoding is overlapped, the GPU worker remains the next limit:
-preprocess and inference are still serialized inside one worker, and inference
-is serialized by a single TensorRT execution context. The no-encoding
-experiment shows only a small gain, confirming that encoding was the main
-bottleneck. Software decode remains about 0.8 ms/frame and is not limiting.
+Against the Phase 1 sync CPU baseline (no encode), async GPU is 2.56x / 2.25x /
+2.19x / 1.83x faster at 720p / 1080p / 1440p / 4K.
 
 ### Latency tradeoff.
-Async throughput improves at the cost of queueing latency. With 2 slots p50 is
-about 13.3 ms; with 4 slots it rises to about 24.8 ms because more frames are
-buffered. For live video, 2 slots is the better default. For offline processing,
-3-4 slots provide slightly higher throughput.
+Async p50 is slightly higher than sync at low resolutions (13.7 vs 12.2 ms at
+720p) and grows with slots: 2 slots add one frame of queueing, 4 slots add
+several. At 4K async p50 is 122 ms vs 99 ms sync, but throughput is 1.55x
+higher. Use 2 slots for latency; 3-4 slots only for offline runs, and only when
+the encoder is not the limit.
 
-### Future optimization directions.
-The next useful steps are to remove the remaining CPU copy into the pinned slot,
-tune queue capacities, and measure GPU idle time with Nsight. True four-stage
-overlap (decode, preprocess, infer, postprocess) would require per-slot `d_in`,
-a separate preprocess stream/event, per-slot output storage, and an asynchronous
-TensorRT API; its expected gain is smaller because preprocess is about 0.4-0.9 ms
-and postprocess about 0.03 ms. NVDEC/NVENC remain optional later experiments.
+### The 4K encode bottleneck.
+At 4K the software `mpeg4` encoder costs 55-61 ms/frame, more than the entire
+GPU pipeline. Async overlaps it but cannot beat it: 16.2 fps is essentially
+1000/61.3. Further GPU optimization will not raise 4K encoded throughput;
+NVENC or encoding a downscaled output is required.
+
+### The 4K decode bottleneck (no encode).
+Without encoding, decode is 9.82 ms/frame versus 8.17 ms for the worker. Most of
+the decode cost is the CPU copy from the FFmpeg frame into the pinned slot
+(9.82 ms async vs 4.46 ms sync decode). Decode-into-pinned or NVDEC is the next
+step.
+
+### Slot count.
+2/3/4 slots do not differ consistently in throughput, while p50 roughly doubles
+from 2 to 4 slots. The blocking queues make extra slots pure latency, not extra
+parallelism, because there is one GPU worker and one encoder.
+
+### Detection consistency.
+Sync and async are bit-identical on every corpus file and resolution; only
+scheduling differs. The CPU-vs-GPU near-ties and their tolerances are documented
+in Phase 1.
 
 ## **8. FrameSlot Lifecycle and Thread-Safety Audit**
 
-Current ownership and synchronization:
-
-- Slot objects are owned by `slot_storage`.
-- Queues carry non-owning `FrameSlot*` pointers.
+- Slot objects are owned by `slot_storage`; queues carry non-owning pointers.
 - Flow: `free_queue -> infer_queue -> encode_queue -> free_queue`.
 - Each queue has a mutex/condition variable and a single producer/consumer.
-- One GPU worker means one `TensorRTBackend` context, so inference calls are
-  serialized.
+- One GPU worker means one TensorRT context; inference calls are serialized.
 - `stop_requested`/`failed` are atomics; statistics and error strings are mutex
   protected.
 - Worker threads are joined before slots, source, writer and backend resources
@@ -201,7 +238,6 @@ Current ownership and synchronization:
 Remaining risks:
 
 - The public `init()/run()/stop()` API is not safe for concurrent control calls.
-  One control thread must own the lifecycle.
 - A blocking `source->read()` cannot be cancelled by `stop()`; MP4 is fine, RTSP
   will need an interrupt callback/timeout.
 - Worker exceptions are not propagated; errors are reported through
@@ -214,29 +250,29 @@ Remaining risks:
 
 | Task | Status | Notes |
 |---|---|---|
-| Pinned memory / async H2D | Done | `FrameSlot::h_bgr` uses `cudaMallocHost`; H2D source is pinned. A separate FFmpeg-to-pinned CPU copy remains |
-| Uniform benchmark measurement | Done | Sync app now reports wall-clock after init; async uses wall-clock after init |
-| Nsight Systems timeline | Done | `Nsight/async_pipeline_2slots.nsys-rep` (2026.5.1-compatible); Nsight Compute blocked by counter permission |
+| Pinned memory / async H2D | Done | `FrameSlot::h_bgr` uses `cudaMallocHost`; the FFmpeg-to-pinned copy remains |
+| Uniform benchmark measurement | Done | Wall-clock after init for both apps |
+| Nsight Systems timeline | Done | 4K capture `Nsight/phase2b_4k_async_2slots.nsys-rep` |
 | FrameSlot lifecycle / thread safety | Partial | Ownership and join order audited; stress tests and state assertions pending |
-| Per-frame correctness comparison | Done | 157/157 frames and 97/97 detections match, score/box delta 0; CTest `SyncAsyncParity` |
-| Queue latency tuning | Pending | 2 slots recommended for latency; tune queue capacities |
+| Per-frame correctness comparison | Done | 12/12 corpus videos match, 0 unmatched; CTest `SyncAsyncParity` |
+| Queue latency tuning | Partial | 2/3/4 slots measured; 2 slots is the default |
 
 ## **10. Caveats**
 
-- Measurements are from WSL2, single-stream video, and software decode/encode.
-- Throughput varies by roughly 5-10% between runs; ranges are reported.
-- H2D source is pinned, but the decode-to-pinned copy remains.
-- One TensorRT execution context is used; inference calls are serialized.
+- Measurements are from WSL2, single-stream video, software decode/encode.
+- One run per cell; run-to-run variance is roughly 5-10% at 720p/1080p and up to
+  about 35% in the repeated 4K 4-slot cells.
+- At 4K the sync GPU stage timings with encoding are inflated by GPU/PCIe idle
+  between frames; the no-encode table is the clean comparison.
+- The 720p/1080p/1440p inputs are downscales of the same 4K source; they are not
+  native sensor output.
 - The pipeline is three-stage overlap, not full four-stage overlap.
-- No RTSP, NVDEC, NVENC, or multi-stream batching is included in this phase.
+- No RTSP, NVDEC, NVENC, or multi-stream batching is included.
 
 ## **11. Next Steps**
 
-1. Per-frame detection comparison is done: `SyncAsyncParity` passes with 2 and
-   4 slots. Re-run it for every new model/engine and video resolution.
-2. Replace the FFmpeg-to-pinned copy with a decode-into-pinned path if profiling
-   shows it matters.
-3. Add slot-state assertions and queue stress tests.
-4. Use 2 slots for latency-sensitive runs and 3-4 slots for offline throughput.
-5. Only then evaluate per-slot TensorRT buffers and separate
-   preprocess/postprocess workers.
+1. Repeat every cell 3 times and report medians with variance.
+2. Implement decode-into-pinned or NVDEC, then re-profile the 4K no-encode path.
+3. Evaluate NVENC or a downscaled output for the 4K encode-bound case.
+4. Add slot-state assertions and queue stress tests.
+5. Re-run with RT-DETR and port a reduced matrix to Orin NX.

@@ -33,6 +33,8 @@ struct FrameSlot
     // Stage timings in milliseconds.
     double decode_ms = 0.0;
     double infer_ms = 0.0;
+    double postprocess_ms = 0.0;
+    double draw_ms = 0.0;
     double encode_ms = 0.0;
     double e2e_ms = 0.0;
     std::chrono::steady_clock::time_point start_time{};

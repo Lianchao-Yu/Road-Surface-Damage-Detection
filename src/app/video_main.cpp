@@ -40,6 +40,7 @@ struct Options {
     int warmup_frames = 5;
     int print_detections = 0;  // print first N frames' detections
     std::string dump_path;     // optional JSONL per-frame detection dump
+    bool cpu_preprocess = false;
     bool write_video = true;
     bool display = false;
 };
@@ -126,6 +127,7 @@ void usage(const char* argv0) {
               << " --video PATH [--engine PATH] [--out PATH] [--conf 0.25] [--iou 0.45]\n"
               << "       [--max-frames N] [--warmup N] [--no-write] [--display]\n"
               << "       [--print-detections N] [--dump-detections PATH]\n"
+              << "       [--preprocess cpu|gpu]\n"
               << "\n"
               << "  --video PATH    local MP4/RTSP input\n"
               << "  --engine PATH   TensorRT engine (default models/best.engine)\n"
@@ -135,7 +137,9 @@ void usage(const char* argv0) {
               << "  --no-write      run inference without encoding an output video\n"
               << "  --display       show frames with cv::imshow (requires a display)\n"
               << "  --print-detections N  print detections for the first N frames\n"
-              << "  --dump-detections PATH  write per-frame detections as JSONL\n";
+              << "  --dump-detections PATH  write per-frame detections as JSONL\n"
+              << "  --preprocess cpu|gpu  CPU reference or fused GPU preprocessing "
+                 "(default gpu)\n";
 }
 
 bool parse_options(int argc, char** argv, Options& options) {
@@ -167,6 +171,16 @@ bool parse_options(int argc, char** argv, Options& options) {
             options.print_detections = std::stoi(need_value("--print-detections"));
         } else if (arg == "--dump-detections") {
             options.dump_path = need_value("--dump-detections");
+        } else if (arg == "--preprocess") {
+            const std::string mode = need_value("--preprocess");
+            if (mode == "cpu") {
+                options.cpu_preprocess = true;
+            } else if (mode == "gpu") {
+                options.cpu_preprocess = false;
+            } else {
+                std::cerr << "--preprocess must be cpu or gpu\n";
+                return false;
+            }
         } else if (arg == "--no-write") {
             options.write_video = false;
         } else if (arg == "--display") {
@@ -302,6 +316,11 @@ int main(int argc, char** argv) {
     bool have_meta = false;
 
     DeviceBuffer device_source;
+    std::vector<float> cpu_input;
+    if (options.cpu_preprocess) {
+        cpu_input.resize(static_cast<std::size_t>(kInputWidth) *
+                         static_cast<std::size_t>(kInputHeight) * 3U);
+    }
     cv::VideoWriter writer;
     bool writer_ready = false;
     bool writer_enabled = options.write_video;
@@ -313,13 +332,15 @@ int main(int argc, char** argv) {
 
     trt::TensorView in_view;
     in_view.dtype = nvinfer1::DataType::kFLOAT;
-    in_view.memType = trt::MemoryType::kGPU;
+    in_view.memType = options.cpu_preprocess ? trt::MemoryType::kCPU
+                                             : trt::MemoryType::kGPU;
     in_view.dims.nbDims = 4;
     in_view.dims.d[0] = 1;
     in_view.dims.d[1] = 3;
     in_view.dims.d[2] = kInputHeight;
     in_view.dims.d[3] = kInputWidth;
-    in_view.data = input_buffer;
+    in_view.data = options.cpu_preprocess ? static_cast<void*>(cpu_input.data())
+                                          : input_buffer;
 
     trt::TensorView out_view;
     out_view.dtype = nvinfer1::DataType::kFLOAT;
@@ -404,57 +425,92 @@ int main(int argc, char** argv) {
             break;
         }
 
-        // H2D must upload the full row stride, not just width * 3 bytes.
-        const std::size_t source_bytes =
-            static_cast<std::size_t>(frame.stride) * static_cast<std::size_t>(frame.height);
-        if (!device_source.ensure(source_bytes)) {
-            std::cerr << "failed to allocate GPU source buffer\n";
-            failed = true;
-            stop_requested = true;
-            break;
-        }
+        float transfer_preprocess_ms = 0.0f;
+        float infer_ms = 0.0f;
 
-        if (cudaEventRecord(event_start, stream) != cudaSuccess ||
-            cudaMemcpyAsync(device_source.ptr, frame.data, source_bytes,
-                            cudaMemcpyHostToDevice, stream) != cudaSuccess) {
-            std::cerr << "H2D copy failed\n";
-            failed = true;
-            stop_requested = true;
-            break;
-        }
+        if (options.cpu_preprocess) {
+            const rd::ImageBgr8 view{frame.data, frame.width, frame.height, frame.stride};
+            const auto p0 = std::chrono::steady_clock::now();
+            rd::preprocess_bgr8_to_nchw_f32_letterbox(view, spec, meta, 114.0f,
+                                                      cpu_input.data(), cpu_input.size());
+            const auto p1 = std::chrono::steady_clock::now();
+            transfer_preprocess_ms = static_cast<float>(elapsed_ms(p0, p1));
 
-        // Reuse the backend's execution stream and preallocated input tensor.
-        // This preserves H2D -> preprocess -> TensorRT ordering without any
-        // cross-stream event/synchronization.
-        if (!fused_k1::launchFusedPreprocess(
-                static_cast<const std::uint8_t*>(device_source.ptr),
-                static_cast<float*>(input_buffer), meta, stream,
-                static_cast<std::size_t>(frame.stride))) {
-            std::cerr << "GPU preprocess launch failed\n";
-            failed = true;
-            stop_requested = true;
-            break;
-        }
-        if (cudaEventRecord(event_preprocess_done, stream) != cudaSuccess) {
-            std::cerr << "failed to record preprocess event\n";
-            failed = true;
-            stop_requested = true;
-            break;
-        }
+            if (!backend.TensorInfer(inputs, outputs)) {
+                std::cerr << "TensorRT inference failed\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+            const auto p2 = std::chrono::steady_clock::now();
+            infer_ms = static_cast<float>(elapsed_ms(p1, p2));
+        } else {
+            // H2D must upload the full row stride, not just width * 3 bytes.
+            const std::size_t source_bytes =
+                static_cast<std::size_t>(frame.stride) *
+                static_cast<std::size_t>(frame.height);
+            if (!device_source.ensure(source_bytes)) {
+                std::cerr << "failed to allocate GPU source buffer\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
 
-        if (!backend.TensorInfer(inputs, outputs)) {
-            std::cerr << "TensorRT inference failed\n";
-            failed = true;
-            stop_requested = true;
-            break;
+            if (cudaEventRecord(event_start, stream) != cudaSuccess ||
+                cudaMemcpyAsync(device_source.ptr, frame.data, source_bytes,
+                                cudaMemcpyHostToDevice, stream) != cudaSuccess) {
+                std::cerr << "H2D copy failed\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+
+            // Reuse the backend's execution stream and preallocated input
+            // tensor. This preserves H2D -> preprocess -> TensorRT ordering
+            // without any cross-stream event/synchronization.
+            if (!fused_k1::launchFusedPreprocess(
+                    static_cast<const std::uint8_t*>(device_source.ptr),
+                    static_cast<float*>(input_buffer), meta, stream,
+                    static_cast<std::size_t>(frame.stride))) {
+                std::cerr << "GPU preprocess launch failed\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+            if (cudaEventRecord(event_preprocess_done, stream) != cudaSuccess) {
+                std::cerr << "failed to record preprocess event\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+
+            if (!backend.TensorInfer(inputs, outputs)) {
+                std::cerr << "TensorRT inference failed\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+            if (cudaEventRecord(event_infer_done, stream) != cudaSuccess) {
+                std::cerr << "failed to record inference event\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
+
+            // Read CUDA event timings after TensorInfer() has synchronized the
+            // stream. Events are on the same stream, so no extra sync is needed.
+            if (cudaEventSynchronize(event_infer_done) != cudaSuccess ||
+                cudaEventElapsedTime(&transfer_preprocess_ms, event_start,
+                                     event_preprocess_done) != cudaSuccess ||
+                cudaEventElapsedTime(&infer_ms, event_preprocess_done,
+                                     event_infer_done) != cudaSuccess) {
+                std::cerr << "failed to read CUDA event timings\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
         }
         const auto t2 = std::chrono::steady_clock::now();
-        if (cudaEventRecord(event_infer_done, stream) != cudaSuccess) {
-            std::cerr << "failed to record inference event\n";
-            failed = true;
-            stop_requested = true;
-            break;
-        }
 
         std::vector<Detection> detections =
             postprocessing::PostProcessing_yolo(outputs, meta, options.conf, options.iou);
@@ -488,20 +544,6 @@ int main(int argc, char** argv) {
                 std::cerr << "display disabled: " << e.what() << "\n";
                 display_enabled = false;
             }
-        }
-
-        // Read CUDA event timings after TensorInfer() has synchronized the
-        // stream. Events are on the same stream, so no extra sync is needed.
-        float transfer_preprocess_ms = 0.0f;
-        float infer_ms = 0.0f;
-        if (cudaEventElapsedTime(&transfer_preprocess_ms, event_start,
-                                 event_preprocess_done) != cudaSuccess ||
-            cudaEventElapsedTime(&infer_ms, event_preprocess_done, event_infer_done) !=
-                cudaSuccess) {
-            std::cerr << "failed to read CUDA event timings\n";
-            failed = true;
-            stop_requested = true;
-            break;
         }
 
         total_detections += static_cast<double>(detections.size());
@@ -553,6 +595,8 @@ int main(int argc, char** argv) {
     }
 
     std::cout << "engine     : " << options.engine_path << "\n";
+    std::cout << "preprocess : "
+              << (options.cpu_preprocess ? "CPU hand-written" : "GPU fused") << "\n";
     std::cout << "frames     : " << total_frames << " total, " << measured_frames
               << " measured, " << options.warmup_frames << " warmup\n";
     std::cout << "detections : " << total_detections;
@@ -562,7 +606,8 @@ int main(int argc, char** argv) {
     std::cout << "\n";
     std::cout << "timing     :\n";
     print_stage("decode", samples.decode);
-    print_stage("H2D+preprocess", samples.transfer_preprocess);
+    print_stage(options.cpu_preprocess ? "CPU preprocess" : "H2D+preprocess",
+                samples.transfer_preprocess);
     print_stage("infer", samples.infer);
     print_stage("postprocess", samples.postprocess);
     print_stage("draw", samples.draw);

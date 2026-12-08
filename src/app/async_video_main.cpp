@@ -111,6 +111,8 @@ int main(int argc, char** argv) {
               << " ms, p95=" << stats.end_to_end_ms_p95 << " ms\n";
     std::cout << "stages     : decode p50=" << stats.decode_ms_p50
               << " ms, infer p50=" << stats.infer_ms_p50
+              << " ms, post p50=" << stats.postprocess_ms_p50
+              << " ms, draw p50=" << stats.draw_ms_p50
               << " ms, encode p50=" << stats.encode_ms_p50 << " ms\n";
     if (wall_s > 0.0) {
         std::cout << "wall-clock : " << (stats.encoded_frames / wall_s)
