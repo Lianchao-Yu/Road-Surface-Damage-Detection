@@ -39,7 +39,10 @@ A single thread runs decode, preprocess, inference, postprocess and encode in
 sequence. It is the correctness baseline and has the simplest resource model,
 but the GPU idles while the CPU performs software encoding.
 
-![Sync pipeline](results/SystemLevelDesign/Phase1_syncPipeline.png)
+<p align="center">
+  <img src="results/SystemLevelDesign/Phase1_syncPipeline.drawio.svg"
+       alt="Sync pipeline" width="100%">
+</p>
 
 Source: `results/SystemLevelDesign/Phase1_syncPipeline.drawio.svg`.
 
@@ -51,7 +54,10 @@ buffers and metadata. The decoder can prepare the next frame while the GPU worke
 runs inference and the encoder writes the previous result. Two slots are the
 default latency/throughput balance.
 
-![Async pipeline](results/SystemLevelDesign/Phase2_Async.png)
+<p align="center">
+  <img src="results/SystemLevelDesign/Phase2_Async.drawio.svg"
+       alt="Async pipeline" width="100%">
+</p>
 
 Source: `results/SystemLevelDesign/Phase2_Async.drawio.svg`.
 
