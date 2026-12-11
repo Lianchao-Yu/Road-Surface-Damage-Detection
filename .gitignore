@@ -37,6 +37,8 @@ results/*
 !results/README.md
 !results/picture/
 !results/picture/**
+!results/SystemLevelDesign/
+!results/SystemLevelDesign/**
 reports/*
 !reports/.gitkeep
 !reports/README.md

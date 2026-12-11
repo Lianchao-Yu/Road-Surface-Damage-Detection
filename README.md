@@ -27,6 +27,34 @@ Two execution paths are provided:
 - **Async:** decoder, GPU worker, and encoder run in parallel with bounded
   queues and reusable frame slots.
 
+## System Design
+
+Both modes share the same core stages: software decode, GPU letterbox
+preprocessing, TensorRT inference, CPU postprocessing, and optional encoding.
+The difference is how the stages are scheduled.
+
+### Sync Pipeline
+
+A single thread runs decode, preprocess, inference, postprocess and encode in
+sequence. It is the correctness baseline and has the simplest resource model,
+but the GPU idles while the CPU performs software encoding.
+
+![Sync pipeline](results/SystemLevelDesign/Phase1_syncPipeline.png)
+
+Source: `results/SystemLevelDesign/Phase1_syncPipeline.drawio.svg`.
+
+### Async Pipeline
+
+Decode, GPU work and encoding run on separate threads. A bounded queue connects
+each pair of stages, and a fixed pool of `FrameSlot` objects carries the frame
+buffers and metadata. The decoder can prepare the next frame while the GPU worker
+runs inference and the encoder writes the previous result. Two slots are the
+default latency/throughput balance.
+
+![Async pipeline](results/SystemLevelDesign/Phase2_Async.png)
+
+Source: `results/SystemLevelDesign/Phase2_Async.drawio.svg`.
+
 ## Key Results
 
 Measured on WSL2 with an RTX 4060 Laptop GPU, CUDA 13.5 and TensorRT 11.4.
