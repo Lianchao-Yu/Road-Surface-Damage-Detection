@@ -174,6 +174,7 @@ if(TARGET rd_io AND TARGET rd_cuda AND TARGET rd_trt AND OpenCV_FOUND)
     target_include_directories(road_damage_video PRIVATE ${OpenCV_INCLUDE_DIRS})
     target_link_libraries(road_damage_video PRIVATE
         rd_core
+        rd_cv
         rd_io
         rd_cuda
         rd_trt

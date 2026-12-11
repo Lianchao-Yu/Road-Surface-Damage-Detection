@@ -1,187 +1,195 @@
-Generating SQLite file Nsight/phase2b_4k_async_2slots.sqlite from Nsight/phase2b_4k_async_2slots.nsys-rep
-Processing [Nsight/phase2b_4k_async_2slots.sqlite] with [/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+Generating SQLite file /tmp/opencode/phase2b_4k_async_2slots.sqlite from /tmp/opencode/phase2b_4k_async_2slots.nsys-rep
+Processing [/tmp/opencode/phase2b_4k_async_2slots.sqlite] with [/tmp/opencode/nsight-2026.5.1/opt/nvidia/nsight-systems/2026.5.1/target-linux-x64/reports/cuda_gpu_kern_sum.py]...
 
  ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
 
- Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
- --------  ---------------  ---------  --------  --------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
-     16.0        192646190       8400   22934.1   15488.0     14624     53376      12847.7  sm80_xmma_fprop_wngd_f32f32_f32_f32_nchwkcrs_nchw_tilesize8x16x64x8_warpsize8x1x1_wngd2x2_execute_k…
-     11.8        141745682       1800   78747.6   65951.0     65407    114623      17601.9  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_warpsize2x…
-      6.5         78429886       6600   11883.3   11136.0      6816     21343       3552.1  sm80_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize64x128x16_stage4_warpsize2x2x1_tensor16x8x8_execute_…
-      3.6         43859680      11400    3847.3    2976.0      1952     10432       2134.7  void genericReformat::copyPackedKernel<float, float, (bool)0, (bool)1, genericReformat::ArrayN<(int…
-      3.6         43556054       4800    9074.2    9264.0      4928     15616       3453.6  sm80_xmma_gemm_f32f32_tf32f32_f32_tn_n_tilesize32x32x64_stage3_warpsize2x1x2_tensor16x8x8_execute_k…
-      3.4         40570631       3000   13523.5   17984.0      4256     24159       7524.8  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x64_st…
-      3.3         39991875        600   66653.1   66016.0     65727     74079       1971.2  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x128x16_stage4_warpsize2x…
-      3.1         36852651       3000   12284.2   11791.5     10143     17824       1943.1  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x32_st…
-      2.9         35076635      12600    2783.9    1824.0      1280      8192       1794.2  void cuInt8::nchwToNhwcKernel<float>(int, int, int, int, int, int, int, int, bool, const T1 *, T1 *)
-      2.7         32810578      11400    2878.1    2528.0      1248      6976       1540.9  void cuInt8::nhwcToNchwKernel<float>(int, int, int, int, int, int, int, int, const T1 *, T1 *)      
-      2.5         30489086        600   50815.1   50751.0     36896     57343        987.8  fused_k1::preprocess_Kernal(const unsigned char *, float *, LetterboxMeta, unsigned char, int)      
-      2.5         30078971       3600    8355.3    7168.0      6944     12159       1690.8  sm80_xmma_fprop_wngd_f32f32_f32_f32_nchwkcrs_nchw_tilesize8x16x16x8_warpsize8x1x1_wngd2x2_execute_k…
-      2.4         28978397       1800   16099.1   11232.0     10432     61663       7119.9  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x16_st…
-      2.4         28857125        600   48095.2   47775.0     46752     53152       1264.6  sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x16x8_stage3_warpsize4x1x1…
-      2.3         27370753       1800   15206.0   13344.0      7360     27456       7105.1  sm80_xmma_gemm_f32f32_tf32f32_f32_tn_n_tilesize64x128x16_stage4_warpsize2x2x1_tensor16x8x8_execute_…
-      1.9         23220396        600   38700.7   38336.0     37759     98206       2631.9  trt_ampere_scudnn_128x32_sliced1x4_ldg4_relu_exp_interior_nhwc_tn_v1                                
-      1.8         21134277       3600    5870.6    4832.0      2815     11456       2757.2  sm50_xmma_convolution_trt_depthwiseFP32NHWC4_fp32nhwcx4_fp32nhwcx4_fp32kcrs_execute_kernel_trt      
-      1.5         18555125       1200   15462.6   15712.0     14688     17696        666.8  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x128x16_stage4_warpsize2x…
-      1.3         15550082        600   25916.8   25728.0     25215     28703        694.0  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x16_st…
-      1.2         14426457       1800    8014.7    2496.0      2368     21407       7840.1  void CUTENSOR_NAMESPACE::permutationKernelPLC3<CUTENSOR_NAMESPACE::VectorWrite2DTensorView<(unsigne…
-      1.2         14163450        600   23605.8   23424.0     23136     26080        625.0  sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage1_warpsize2x2x1…
-      1.1         13588332       1200   11323.6   11791.5      9664     14592       1290.9  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x32x16_stage2_warpsize2x2…
-      1.1         12978877       2400    5407.9    4192.0      3583     10624       2417.4  void CUTENSOR_NAMESPACE::permutationKernelPLC3<CUTENSOR_NAMESPACE::VectorWrite2DTensorView<(unsigne…
-      1.1         12773989       1200   10645.0   10560.0      9856     12416        377.2  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x64_st…
-      0.9         11273560        600   18789.3   18687.0     18336     20768        498.1  trt_ampere_scudnn_128x64_sliced1x2_ldg4_relu_exp_interior_nhwc_tn_v1                                
-      0.9         10305589       1800    5725.3    5632.0      5152      7168        302.3  sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize32x32x8_stage1_warpsize1x2x1_…
-      0.8         10155540       4200    2418.0    2400.0      2304      2720         67.3  __myl_MoveNegExpAddDivMul_0x4f705abb57c99b5634f7c70415dfe482_vec                                    
-      0.8         10056597       1800    5587.0    5568.0      5120      6400        216.3  sm50_xmma_pooling_max_nhwc_FP32FP32_WINDOWSIZE_5_NOT_PROPAGATE_NAN_2D_execute_kernel_trt            
-      0.8          9675035       1200    8062.5    8272.0      5599     11424       2375.0  ResizeNearest2DKernel                                                                               
-      0.8          9406176       1200    7838.5    8112.0      6720      9664        936.0  sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x16x8_stage1_warpsize4x1x1…
-      0.8          9342909       2400    3892.9    3872.0      3776      4320        102.1  __myl_MoveNegExpAddDivMul_0xa36b4450b05dd4954d11bab801d713b6_vec                                    
-      0.6          7740691       1200    6450.6    6400.0      6304      7104        165.6  __myl_MoveNegExpAddDivMul_0x1813d5aff93f6c4a970ed7c5d6a35cb3_vec                                    
-      0.6          7616063        600   12693.4   12576.0     12352     14175        371.8  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x64x16_stage2_warpsize2x2…
-      0.6          6996037        600   11660.1   11584.0     11488     12928        297.3  __myl_MoveNegExpAddDivMul_0x3bc6d3979e282b541772be00635baded_vec                                    
-      0.6          6856943       3600    1904.7    1920.0      1664      2176         94.6  __myl_MoveNegExpAddDivMul_0x29dc3cc67c7816a3d9284c76c9fa60ef_vec                                    
-      0.5          6577268        600   10962.1   10880.0     10816     12032        280.2  void genericReformat::copyPackedKernel<float, float, (bool)1, (bool)1, genericReformat::ArrayN<(int…
-      0.5          6271589        600   10452.6   10368.0     10144     11616        279.0  sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_warpsize2x…
-      0.5          6247923       3600    1735.5    1184.0      1023      4512       1081.8  void genericReformat::copyVectorizedKernel<double, float, float, (bool)1, (bool)0, (int)4>(unsigned…
-      0.5          6165873       1800    3425.5    3392.0      3264      3904        104.4  __myl_MoveNegExpAddDivMul_0x91bc6c5be3884b8fc8c42f0332eccd17_vec                                    
-      0.5          6068328        600   10113.9    9823.0      9695    154590       5913.3  __myl_MoveNegExpAddDivMul_0xae64a76b6db01b1f929120f520246be5_vec                                    
-      0.4          5377998        600    8963.3    8896.0      8672      9952        248.3  sm80_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize32x32x64_stage3_warpsize2x1x2_tensor16x8x8_execute_k…
-      0.4          5095537        600    8492.6    8448.0      8192      9440        208.6  sm50_xmma_softmax_trt_NCHW_FP32_Dim2_Threads256_execute2_kernel_trt                                 
-      0.4          4870589       1200    4058.8    4032.0      3904      4512        106.6  __myl_MoveNegExpAddDivMul_0x7f5c5ad2680088af7b174f54f44a8fb1_vec                                    
-      0.4          4332327       2400    1805.1    1792.0      1728      2048         55.4  __myl_MoveNegExpAddDivMul_0x16e5b9c597008ce9028709910378b8cc_vec                                    
-      0.3          3976010       3600    1104.4    1088.0      1056      1248         32.4  __myl_MoveNegExpAddDivMul_0xce9a7c102808882157007412d14dbd69                                        
-      0.3          3876989        600    6461.6    6431.0      6336      7167        165.0  __myl_MoveNegExpAddDivMul_0xe43e4fce4df9fedcb6365df3a44291af_vec                                    
-      0.3          3706640        600    6177.7    6143.0      5984      6912        167.2  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x32_st…
-      0.3          3262100       1200    2718.4    2688.0      2624      3040         75.1  __myl_MoveNegExpAddDivMulAdd_0x929cff7236dd5c69e566c7a57ef62884_vec                                 
-      0.3          3084982        600    5141.6    5088.0      4896      5856        158.1  __myl_DivMulTran_0x701c6afaba399e3acdccbd20f0778f05                                                 
-      0.3          3080219        600    5133.7    5088.0      4768      5760        158.7  sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x64_st…
-      0.2          2961628        600    4936.0    4896.0      4768      5568        134.1  __myl_MaxrSubExpSum_0x2f93657b3df27d2b46f7a49f092a1694_vec                                          
-      0.2          2687158        600    4478.6    4448.0      4319      4992        129.3  __myl_MoveNegExpAddDivMul_0x84635885a5272d5b3c3006629885ac1c_vec                                    
-      0.2          2677433       1800    1487.5    1472.0      1439      1664         43.2  __myl_MoveNegExpAddDivMul_0xe1d8f6be3b7bd855d0dd7080597123da                                        
-      0.2          2529625       1200    2108.0    2080.0      2047      2368         58.9  __myl_MoveNegExpAddDivMulAdd_0x91c468659871a48db48df0f1af2b3b07_vec                                 
-      0.2          2364359       1200    1970.3    1952.0      1888      2208         59.8  __myl_MoveNegExpAddDivMul_0x5d9104796c90bc8a4ed9dad02f7d74ea_vec                                    
-      0.2          2211491       1200    1842.9    1824.0      1792      2048         50.8  __myl_MoveNegExpAddDivMul_0xc0247439201b9dcbad56d6d492a562c0                                        
-      0.2          2167450       1200    1806.2    1792.0      1728      2016         49.9  __myl_MoveNegExpAddDivMul_0xf174de3b3588e5bd4433eaa3e668e596                                        
-      0.2          2165960       1200    1805.0    1792.0      1728      2048         55.6  __myl_MoveNegExpAddDivMul_0xa423f06f2a39416e622a0df40ffb98a2_vec                                    
-      0.2          2148023       1200    1790.0    1791.0      1696      2016         55.1  __myl_MoveNegExpAddDivMul_0x579b78cdac82bb9fb7907471a424d63e_vec                                    
-      0.2          2106223        600    3510.4    3488.0      3360      4384        107.3  __myl_MoveNegExpAddDivMulAdd_0x2b0c7159597bfa5d8e7b48c2e46267a8_vec                                 
-      0.2          2078537       1200    1732.1    1728.0      1664      1952         48.2  __myl_MoveNegExpAddDivMul_0xc10666dc52e44ac68bbd7e666d2d92f3_vec                                    
-      0.2          2074616       1800    1152.6    1088.0      1055      1408         86.4  void genericReformat::copyVectorizedKernel<double, float, float, (bool)1, (bool)0, (int)3>(unsigned…
-      0.2          2048386       1800    1138.0    1120.0      1087      1280         32.6  __myl_MoveNegExpAddDivMul_0xdd696a28dd2a58f4c4254c7d7fdd9708                                        
-      0.2          2027174       1200    1689.3    1679.5      1631      1888         49.2  __myl_MoveNegExpAddDivMulAdd_0xfe8b6b25c1f6a3e0bd9917690f914632                                     
-      0.2          1926849        600    3211.4    3200.0      3135      3552         82.8  sm70_xmma_convolution_depthwiseConv_fp32fp32_trt_kernel_fp32_TR3_TS3_execute_kernel_trt             
-      0.1          1623727       1200    1353.1    1344.0      1312      1536         39.6  __myl_MoveNegExpAddDivMulAdd_0x6a10f3c715696e245588337d4dcdef0b                                     
-      0.1          1575118        600    2625.2    2400.0      2336    128030       5128.7  __myl_MoveNegExpAddDivMul_0x3809f38a5799279e7af699fe154f481b_vec                                    
-      0.1          1469995       1200    1225.0    1216.0      1183      1376         35.4  __myl_MoveNegExpAddDivMul_0xf3f260ddfb9349eafaea7725e58256ca                                        
-      0.1          1457328       1200    1214.4    1216.0      1183      1376         35.5  __myl_MoveNegExpAddDivMulAdd_0x6569257d53b1e5fc51bfb07178c7bc3d                                     
-      0.1          1424337       1200    1186.9    1216.0      1119      1376         56.2  __myl_MoveNegExpAddDivMul_0xaec3b1c6da544838510d7f3a4392d841                                        
-      0.1          1389842        600    2316.4    2304.0      2239      2592         67.8  __myl_MoveNegExpAddDivMul_0xf9047284684e55a0ea726dd0a774a640_vec                                    
-      0.1          1102837        600    1838.1    1824.0      1791      2048         49.4  __myl_ReshSubAddSubAddMulConcMulConc_0x2fa98bdc0a974eaed921de9647834d6b_vec                         
-      0.1          1089423        600    1815.7    1792.0      1759      2016         52.1  __myl_MoveNegExpAddDivMul_0xa8c57ffa7cbe146cc82beba44e44fe19                                        
-      0.1          1087434        600    1812.4    1792.0      1760      2016         50.0  __myl_MoveNegExpAddDivMul_0xcaa02af864be94d4242feffd932e737f                                        
-      0.1          1080367        600    1800.6    1792.0      1759      2016         49.1  void genericReformat::copyPackedKernel<float, float, (bool)1, (bool)1, genericReformat::IdentityCoo…
-      0.1          1078227        600    1797.0    1792.0      1727      2048         61.9  __myl_MoveNegExpAddDivMul_0xdcf06d184a3a2533847811966dc6fb7b_vec                                    
-      0.1           891858        600    1486.4    1472.0      1440      1664         42.3  __myl_MoveNegExpAddDivMul_0x9616efd8f63401ab5644a46981aff0d1                                        
-      0.1           860561        600    1434.3    1440.0      1376      1600         39.3  __myl_Add_0x1cb1b3d5ab121b9aa1309c34547355ab                                                        
-      0.1           774333        600    1290.6    1280.0      1247      1472         39.3  __myl_MoveSlicSlic_0x00c00db5d2b63cbbb1a6043cac92d1eb                                               
-      0.1           756086        600    1260.1    1248.0      1216      1408         35.8  __myl_Tran_0x45d33db32daa130e09327dcc2e2e0b1f                                                       
-      0.1           684338        600    1140.6    1120.0      1119      1280         32.5  __myl_NegExpAddDiv_0x609cf479ed4dbd5b0b55126b1894aee3                                               
-      0.0           561146        600     935.2     928.0       896      1056         26.2  __myl_IotaCastCastAddReshReplReshReshReplReshConcReshIotaCastCastAddReshReplReshReshReplReshConcEtc…
-      0.0             5088          4    1272.0    1248.0      1248      1344         48.0  void cask_trt::computeOffsetsKernel<(bool)0, (bool)0>(cask_trt::ComputeOffsetsParams)               
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
+| Time (%) | Total Time (ns) | Instances | Avg (ns) | Med (ns) | Min (ns) | Max (ns) | StdDev (ns) |                                                 Name                                                 |
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
+|     16.0 |        97119688 |      4200 |  23123.7 |  15584.0 |    14592 |    53759 |     12963.1 | sm80_xmma_fprop_wngd_f32f32_f32_f32_nchwkcrs_nchw_tilesize8x16x64x8_warpsize8x1x1_wngd2x2_execute_k… |
+|     11.8 |        71634269 |       900 |  79593.6 |  69152.0 |    65184 |   114784 |     17913.5 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_warpsize2x… |
+|      6.5 |        39572551 |      3300 |  11991.7 |  11424.0 |     6816 |    21312 |      3600.2 | sm80_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize64x128x16_stage4_warpsize2x2x1_tensor16x8x8_execute_… |
+|      3.6 |        22109963 |      5700 |   3878.9 |   3072.0 |     1952 |    10400 |      2154.3 | void genericReformat::copyPackedKernel<float, float, (bool)0, (bool)1, genericReformat::ArrayN<(int… |
+|      3.6 |        21927499 |      2400 |   9136.5 |   9248.0 |     4928 |    15648 |      3475.8 | sm80_xmma_gemm_f32f32_tf32f32_f32_tn_n_tilesize32x32x64_stage3_warpsize2x1x2_tensor16x8x8_execute_k… |
+|      3.4 |        20451818 |      1500 |  13634.5 |  18016.0 |     4287 |    24383 |      7605.2 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x64_st… |
+|      3.3 |        20209333 |       300 |  67364.4 |  65984.0 |    65472 |    73920 |      2583.7 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x128x16_stage4_warpsize2x… |
+|      3.1 |        18590732 |      1500 |  12393.8 |  11808.0 |    10208 |    17824 |      1985.9 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x32_st… |
+|      2.9 |        17690712 |      6300 |   2808.0 |   1824.0 |     1311 |     8192 |      1812.5 | void cuInt8::nchwToNhwcKernel<float>(int, int, int, int, int, int, int, int, bool, const T1 *, T1 *) |
+|      2.7 |        16547314 |      5700 |   2903.0 |   2528.0 |     1248 |     6976 |      1558.7 | void cuInt8::nhwcToNchwKernel<float>(int, int, int, int, int, int, int, int, const T1 *, T1 *)       |
+|      2.5 |        15227033 |       300 |  50756.8 |  50719.0 |    41504 |    57183 |       840.7 | fused_k1::preprocess_Kernal(const unsigned char *, float *, LetterboxMeta, unsigned char, int)       |
+|      2.5 |        15171017 |      1800 |   8428.3 |   7360.0 |     6944 |    11968 |      1715.1 | sm80_xmma_fprop_wngd_f32f32_f32_f32_nchwkcrs_nchw_tilesize8x16x16x8_warpsize8x1x1_wngd2x2_execute_k… |
+|      2.4 |        14600585 |       900 |  16222.9 |  11375.5 |    10464 |    28704 |      7108.3 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x16_st… |
+|      2.4 |        14542201 |       300 |  48474.0 |  47744.0 |    46688 |    53088 |      1635.8 | sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x16x8_stage3_warpsize4x1x1… |
+|      2.3 |        13810252 |       900 |  15344.7 |  13375.0 |     7360 |    27200 |      7180.9 | sm80_xmma_gemm_f32f32_tf32f32_f32_tn_n_tilesize64x128x16_stage4_warpsize2x2x1_tensor16x8x8_execute_… |
+|      1.9 |        11680963 |       300 |  38936.5 |  38336.0 |    37663 |    42624 |      1295.8 | trt_ampere_scudnn_128x32_sliced1x4_ldg4_relu_exp_interior_nhwc_tn_v1                                 |
+|      1.8 |        10648198 |      1800 |   5915.7 |   4784.0 |     2784 |    11488 |      2786.1 | sm50_xmma_convolution_trt_depthwiseFP32NHWC4_fp32nhwcx4_fp32nhwcx4_fp32kcrs_execute_kernel_trt       |
+|      1.5 |         9368484 |       600 |  15614.1 |  15712.0 |    14655 |    17696 |       757.6 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x128x16_stage4_warpsize2x… |
+|      1.3 |         7844182 |       300 |  26147.3 |  25760.0 |    25152 |    29056 |       854.5 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x16_st… |
+|      1.2 |         7274655 |       900 |   8082.9 |   2528.0 |     2368 |    21664 |      7910.5 | void CUTENSOR_NAMESPACE::permutationKernelPLC3<CUTENSOR_NAMESPACE::VectorWrite2DTensorView<(unsigne… |
+|      1.2 |         7142270 |       300 |  23807.6 |  23424.0 |    23168 |    26144 |       795.6 | sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage1_warpsize2x2x1… |
+|      1.1 |         6852353 |       600 |  11420.6 |  11711.5 |     9696 |    14656 |      1323.5 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x32x16_stage2_warpsize2x2… |
+|      1.1 |         6551416 |      1200 |   5459.5 |   4192.0 |     3552 |    10624 |      2449.5 | void CUTENSOR_NAMESPACE::permutationKernelPLC3<CUTENSOR_NAMESPACE::VectorWrite2DTensorView<(unsigne… |
+|      1.1 |         6438850 |       600 |  10731.4 |  10624.0 |     9888 |    12512 |       455.1 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x64_st… |
+|      0.9 |         5688317 |       300 |  18961.1 |  18688.0 |    18272 |    20992 |       634.8 | trt_ampere_scudnn_128x64_sliced1x2_ldg4_relu_exp_interior_nhwc_tn_v1                                 |
+|      0.9 |         5162461 |       900 |   5736.1 |   5664.0 |     5152 |     6848 |       316.4 | sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize32x32x8_stage1_warpsize1x2x1_… |
+|      0.8 |         5119299 |      2100 |   2437.8 |   2400.0 |     2303 |     2720 |        86.7 | __myl_MoveNegExpAddDivMul_0x4f705abb57c99b5634f7c70415dfe482_vec                                     |
+|      0.8 |         5069192 |       900 |   5632.4 |   5600.0 |     5184 |     6400 |       252.7 | sm50_xmma_pooling_max_nhwc_FP32FP32_WINDOWSIZE_5_NOT_PROPAGATE_NAN_2D_execute_kernel_trt             |
+|      0.8 |         4870187 |       600 |   8117.0 |   8256.0 |     5568 |    11456 |      2398.4 | ResizeNearest2DKernel                                                                                |
+|      0.8 |         4754596 |       600 |   7924.3 |   8128.0 |     6720 |     9759 |       967.8 | sm70_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x16x8_stage1_warpsize4x1x1… |
+|      0.8 |         4711301 |      1200 |   3926.1 |   3872.0 |     3744 |     4352 |       131.7 | __myl_MoveNegExpAddDivMul_0xa36b4450b05dd4954d11bab801d713b6_vec                                     |
+|      0.6 |         3918247 |       600 |   6530.4 |   6464.0 |     6304 |     7168 |       207.7 | __myl_MoveNegExpAddDivMul_0x1813d5aff93f6c4a970ed7c5d6a35cb3_vec                                     |
+|      0.6 |         3846408 |       300 |  12821.4 |  12608.0 |    12288 |    14143 |       467.1 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nchwkrsc_nchw_tilesize128x64x16_stage2_warpsize2x2… |
+|      0.6 |         3532007 |       300 |  11773.4 |  11584.0 |    11488 |    12895 |       373.9 | __myl_MoveNegExpAddDivMul_0x3bc6d3979e282b541772be00635baded_vec                                     |
+|      0.6 |         3458730 |      1800 |   1921.5 |   1920.0 |     1664 |     2144 |       103.5 | __myl_MoveNegExpAddDivMul_0x29dc3cc67c7816a3d9284c76c9fa60ef_vec                                     |
+|      0.5 |         3314161 |       300 |  11047.2 |  10880.0 |    10752 |    12096 |       356.5 | void genericReformat::copyPackedKernel<float, float, (bool)1, (bool)1, genericReformat::ArrayN<(int… |
+|      0.5 |         3160300 |       300 |  10534.3 |  10368.0 |    10144 |    11584 |       366.8 | sm80_xmma_fprop_implicit_gemm_f32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_warpsize2x… |
+|      0.5 |         3147632 |      1800 |   1748.7 |   1184.0 |     1023 |     4512 |      1092.5 | void genericReformat::copyVectorizedKernel<double, float, float, (bool)1, (bool)0, (int)4>(unsigned… |
+|      0.5 |         3111272 |       900 |   3457.0 |   3424.0 |     3263 |     3968 |       124.2 | __myl_MoveNegExpAddDivMul_0x91bc6c5be3884b8fc8c42f0332eccd17_vec                                     |
+|      0.5 |         2986450 |       300 |   9954.8 |   9792.0 |     9632 |    11488 |       319.0 | __myl_MoveNegExpAddDivMul_0xae64a76b6db01b1f929120f520246be5_vec                                     |
+|      0.4 |         2707632 |       300 |   9025.4 |   8895.0 |     8672 |     9952 |       316.5 | sm80_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize32x32x64_stage3_warpsize2x1x2_tensor16x8x8_execute_k… |
+|      0.4 |         2562731 |       300 |   8542.4 |   8448.0 |     8224 |     9376 |       269.1 | sm50_xmma_softmax_trt_NCHW_FP32_Dim2_Threads256_execute2_kernel_trt                                  |
+|      0.4 |         2454228 |       600 |   4090.4 |   4032.0 |     3904 |     4544 |       137.8 | __myl_MoveNegExpAddDivMul_0x7f5c5ad2680088af7b174f54f44a8fb1_vec                                     |
+|      0.4 |         2186995 |      1200 |   1822.5 |   1792.0 |     1727 |     2048 |        69.2 | __myl_MoveNegExpAddDivMul_0x16e5b9c597008ce9028709910378b8cc_vec                                     |
+|      0.3 |         2004308 |      1800 |   1113.5 |   1088.0 |     1056 |     1248 |        40.0 | __myl_MoveNegExpAddDivMul_0xce9a7c102808882157007412d14dbd69                                         |
+|      0.3 |         1953207 |       300 |   6510.7 |   6400.0 |     6335 |     7168 |       206.8 | __myl_MoveNegExpAddDivMul_0xe43e4fce4df9fedcb6365df3a44291af_vec                                     |
+|      0.3 |         1865654 |       300 |   6218.8 |   6112.0 |     6016 |     6976 |       207.1 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x16x32_st… |
+|      0.3 |         1644950 |       600 |   2741.6 |   2688.0 |     2624 |     3008 |        94.5 | __myl_MoveNegExpAddDivMulAdd_0x929cff7236dd5c69e566c7a57ef62884_vec                                  |
+|      0.3 |         1555027 |       300 |   5183.4 |   5152.0 |     4832 |     5760 |       199.4 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x64_st… |
+|      0.3 |         1554072 |       300 |   5180.2 |   5120.0 |     4928 |     5824 |       202.5 | __myl_DivMulTran_0x701c6afaba399e3acdccbd20f0778f05                                                  |
+|      0.2 |         1492442 |       300 |   4974.8 |   4896.0 |     4768 |     5568 |       169.2 | __myl_MaxrSubExpSum_0x2f93657b3df27d2b46f7a49f092a1694_vec                                           |
+|      0.2 |         1355249 |       300 |   4517.5 |   4448.0 |     4319 |     4992 |       161.0 | __myl_MoveNegExpAddDivMul_0x84635885a5272d5b3c3006629885ac1c_vec                                     |
+|      0.2 |         1350009 |       900 |   1500.0 |   1472.0 |     1440 |     1664 |        53.4 | __myl_MoveNegExpAddDivMul_0xe1d8f6be3b7bd855d0dd7080597123da                                         |
+|      0.2 |         1275482 |       600 |   2125.8 |   2080.0 |     2048 |     2336 |        76.1 | __myl_MoveNegExpAddDivMulAdd_0x91c468659871a48db48df0f1af2b3b07_vec                                  |
+|      0.2 |         1195420 |       600 |   1992.4 |   1952.0 |     1888 |     2240 |        74.8 | __myl_MoveNegExpAddDivMul_0x5d9104796c90bc8a4ed9dad02f7d74ea_vec                                     |
+|      0.2 |         1115895 |       600 |   1859.8 |   1824.0 |     1791 |     2048 |        65.5 | __myl_MoveNegExpAddDivMul_0xc0247439201b9dcbad56d6d492a562c0                                         |
+|      0.2 |         1093243 |       600 |   1822.1 |   1792.0 |     1728 |     2080 |        70.3 | __myl_MoveNegExpAddDivMul_0xa423f06f2a39416e622a0df40ffb98a2_vec                                     |
+|      0.2 |         1092376 |       600 |   1820.6 |   1792.0 |     1728 |     2016 |        63.3 | __myl_MoveNegExpAddDivMul_0xf174de3b3588e5bd4433eaa3e668e596                                         |
+|      0.2 |         1084413 |       600 |   1807.4 |   1792.0 |     1728 |     2048 |        68.8 | __myl_MoveNegExpAddDivMul_0x579b78cdac82bb9fb7907471a424d63e_vec                                     |
+|      0.2 |         1063227 |       300 |   3544.1 |   3488.0 |     3392 |     4416 |       143.3 | __myl_MoveNegExpAddDivMulAdd_0x2b0c7159597bfa5d8e7b48c2e46267a8_vec                                  |
+|      0.2 |         1047902 |       600 |   1746.5 |   1728.0 |     1664 |     1920 |        60.3 | __myl_MoveNegExpAddDivMul_0xc10666dc52e44ac68bbd7e666d2d92f3_vec                                     |
+|      0.2 |         1045362 |       900 |   1161.5 |   1120.0 |     1055 |     1408 |        90.9 | void genericReformat::copyVectorizedKernel<double, float, float, (bool)1, (bool)0, (int)3>(unsigned… |
+|      0.2 |         1031900 |       900 |   1146.6 |   1120.0 |     1088 |     1280 |        39.9 | __myl_MoveNegExpAddDivMul_0xdd696a28dd2a58f4c4254c7d7fdd9708                                         |
+|      0.2 |         1021533 |       600 |   1702.6 |   1696.0 |     1631 |     1888 |        59.0 | __myl_MoveNegExpAddDivMulAdd_0xfe8b6b25c1f6a3e0bd9917690f914632                                      |
+|      0.2 |          971995 |       300 |   3240.0 |   3200.0 |     3104 |     3648 |       105.7 | sm70_xmma_convolution_depthwiseConv_fp32fp32_trt_kernel_fp32_TR3_TS3_execute_kernel_trt              |
+|      0.1 |          818522 |       600 |   1364.2 |   1344.0 |     1311 |     1504 |        49.2 | __myl_MoveNegExpAddDivMulAdd_0x6a10f3c715696e245588337d4dcdef0b                                      |
+|      0.1 |          741915 |       600 |   1236.5 |   1216.0 |     1184 |     1344 |        43.9 | __myl_MoveNegExpAddDivMul_0xf3f260ddfb9349eafaea7725e58256ca                                         |
+|      0.1 |          732920 |       300 |   2443.1 |   2400.0 |     2336 |     3008 |        92.0 | __myl_MoveNegExpAddDivMul_0x3809f38a5799279e7af699fe154f481b_vec                                     |
+|      0.1 |          732894 |       600 |   1221.5 |   1216.0 |     1184 |     1344 |        42.5 | __myl_MoveNegExpAddDivMulAdd_0x6569257d53b1e5fc51bfb07178c7bc3d                                      |
+|      0.1 |          717496 |       600 |   1195.8 |   1216.0 |     1088 |     1376 |        62.0 | __myl_MoveNegExpAddDivMul_0xaec3b1c6da544838510d7f3a4392d841                                         |
+|      0.1 |          702140 |       300 |   2340.5 |   2304.0 |     2208 |     2624 |        87.6 | __myl_MoveNegExpAddDivMul_0xf9047284684e55a0ea726dd0a774a640_vec                                     |
+|      0.1 |          555991 |       300 |   1853.3 |   1824.0 |     1760 |     2016 |        63.2 | __myl_ReshSubAddSubAddMulConcMulConc_0x2fa98bdc0a974eaed921de9647834d6b_vec                          |
+|      0.1 |          549950 |       300 |   1833.2 |   1792.0 |     1760 |     2016 |        62.8 | __myl_MoveNegExpAddDivMul_0xa8c57ffa7cbe146cc82beba44e44fe19                                         |
+|      0.1 |          548606 |       300 |   1828.7 |   1792.0 |     1760 |     2016 |        64.9 | __myl_MoveNegExpAddDivMul_0xcaa02af864be94d4242feffd932e737f                                         |
+|      0.1 |          545306 |       300 |   1817.7 |   1792.0 |     1696 |     2080 |        76.3 | __myl_MoveNegExpAddDivMul_0xdcf06d184a3a2533847811966dc6fb7b_vec                                     |
+|      0.1 |          544191 |       300 |   1814.0 |   1792.0 |     1728 |     1984 |        63.5 | void genericReformat::copyPackedKernel<float, float, (bool)1, (bool)1, genericReformat::IdentityCoo… |
+|      0.1 |          449695 |       300 |   1499.0 |   1472.0 |     1440 |     1664 |        52.1 | __myl_MoveNegExpAddDivMul_0x9616efd8f63401ab5644a46981aff0d1                                         |
+|      0.1 |          433309 |       300 |   1444.4 |   1440.0 |     1376 |     1568 |        48.5 | __myl_Add_0x1cb1b3d5ab121b9aa1309c34547355ab                                                         |
+|      0.1 |          390720 |       300 |   1302.4 |   1280.0 |     1248 |     1472 |        51.3 | __myl_MoveSlicSlic_0x00c00db5d2b63cbbb1a6043cac92d1eb                                                |
+|      0.1 |          380478 |       300 |   1268.3 |   1248.0 |     1216 |     1408 |        44.3 | __myl_Tran_0x45d33db32daa130e09327dcc2e2e0b1f                                                        |
+|      0.1 |          344830 |       300 |   1149.4 |   1120.0 |     1119 |     1280 |        40.8 | __myl_NegExpAddDiv_0x609cf479ed4dbd5b0b55126b1894aee3                                                |
+|      0.0 |          282493 |       300 |    941.6 |    928.0 |      895 |     1056 |        33.9 | __myl_IotaCastCastAddReshReplReshReshReplReshConcReshIotaCastCastAddReshReplReshReshReplReshConcEtc… |
+|      0.0 |            5120 |         4 |   1280.0 |   1264.0 |     1216 |     1376 |        69.1 | void cask_trt::computeOffsetsKernel<(bool)0, (bool)0>(cask_trt::ComputeOffsetsParams)                |
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
 
-Processing [Nsight/phase2b_4k_async_2slots.sqlite] with [/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/reports/cuda_gpu_mem_time_sum.py]... 
-
- ** CUDA GPU MemOps Summary (by Time) (cuda_gpu_mem_time_sum):
-
- Time (%)  Total Time (ns)  Count  Avg (ns)   Med (ns)   Min (ns)  Max (ns)  StdDev (ns)            Operation           
- --------  ---------------  -----  ---------  ---------  --------  --------  -----------  ------------------------------
-     98.4       1916737430    602  3183949.2  3186532.5      4288   4317765     332278.3  [CUDA memcpy Host-to-Device]  
-      1.0         19662890    601    32717.0    33151.0      2304     51391       4843.0  [CUDA memcpy Device-to-Host]  
-      0.6         10762399  12005      896.5      800.0       767    542872       4951.1  [CUDA memset]                 
-      0.0             3232      2     1616.0     1616.0      1440      1792        248.9  [CUDA memcpy Device-to-Device]
-
-Processing [Nsight/phase2b_4k_async_2slots.sqlite] with [/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/reports/cuda_api_sum.py]... 
+Processing [/tmp/opencode/phase2b_4k_async_2slots.sqlite] with [/tmp/opencode/nsight-2026.5.1/opt/nvidia/nsight-systems/2026.5.1/target-linux-x64/reports/cuda_api_sum.py]...
 
  ** CUDA API Summary (cuda_api_sum):
 
- Time (%)  Total Time (ns)  Num Calls   Avg (ns)    Med (ns)   Min (ns)  Max (ns)   StdDev (ns)            Name          
- --------  ---------------  ---------  ----------  ----------  --------  ---------  -----------  ------------------------
-     25.9       1283781860      48004     26743.2     17130.5      4182  102651081     475770.5  cudaLaunchKernel        
-     25.2       1248550737      53400     23381.1     16354.0      3904   70039501     305153.4  cuLaunchKernelEx        
-     24.1       1194096118      52200     22875.4     16665.0      4555   31597115     151835.4  cuLaunchKernel          
-      5.7        283042674      12091     23409.4     16581.0       123    7174767      82631.3  cudaMemsetAsync         
-      5.0        248235125        606    409628.9    110433.0       931    4333427     721386.4  cudaStreamSynchronize   
-      4.7        232667450          7  33238207.1   8059033.0    175045  181511600   66110925.1  cuLibraryLoadData       
-      2.5        122445926          3  40815308.7  45598599.0   2516577   74330750   36145245.3  cudaMallocHost          
-      2.0         98862577       1290     76637.7     60471.5       107    2773284     119396.5  cudaMemcpyAsync         
-      1.3         64259056      48000      1338.7      1031.0       253    1090156       7302.5  cudaStreamIsCapturing   
-      1.1         52437489         28   1872767.5    404626.0     88069   32664546    6207302.9  cuModuleLoadFatBinary   
-      0.7         33334284          5   6666856.8     15649.0      9405   33278979   14876629.1  cudaMallocAsync         
-      0.6         29160748         89    327648.9    288386.0    126674    1828894     199265.7  cuModuleLoadData        
-      0.5         25261572      46800       539.8       386.0        98     170813       1761.7  cuKernelGetName         
-      0.3         15150723          3   5050241.0   4946389.0   1365810    8838524    3737439.3  cudaFreeHost            
-      0.1          6440086        117     55043.5     34810.0     13247    1258172     120617.0  cuModuleUnload          
-      0.1          5896049         12    491337.4    366312.5      1561    2037150     617387.1  cudaFree                
-      0.1          4950407          6    825067.8    638534.0    455689    1402497     420153.4  cudaMalloc              
-      0.1          2768662          5    553732.4     12614.0      5616    2721260    1211695.9  cudaStreamCreate        
-      0.0          1978999        718      2756.3       393.0       356    1222986      45751.6  cudaEventCreateWithFlags
-      0.0          1590637         90     17673.7      9049.5      3217     728252      76078.1  cudaEventRecord         
-      0.0           820058        600      1366.8      1228.0       446       5157        605.5  cuStreamGetGreenCtx     
-      0.0           556149         80      6951.9      4217.0      3030     165097      18039.3  cuEventCreate           
-      0.0           347486        718       484.0       342.5       308       7590        398.1  cudaEventDestroy        
-      0.0           283969         80      3549.6      3174.0      1690       7737       1345.0  cuCtxSetCurrent         
-      0.0           159884         90      1776.5      1721.5       768       7827       1073.8  cudaStreamWaitEvent     
-      0.0            90846        480       189.3       150.0       102       3590        194.6  cuGetProcAddress_v2     
-      0.0            86076          1     86076.0     86076.0     86076      86076          0.0  cuMemcpyAsync           
-      0.0            82450         80      1030.6       900.5       277       3944        612.6  cuEventDestroy_v2       
-      0.0            54684          5     10936.8      9013.0      2436      19273       6808.6  cudaStreamDestroy       
-      0.0            42414         13      3262.6      2028.0       706      12533       4017.3  cuLibraryGetKernel      
-      0.0            34451          4      8612.8      8677.0      1125      15972       6406.4  cudaDeviceSynchronize   
-      0.0            11389          2      5694.5      5694.5      2442       8947       4599.7  cudaFreeAsync           
-      0.0             9463          1      9463.0      9463.0      9463       9463          0.0  cuStreamCreate          
-      0.0             6346          3      2115.3       591.0       527       5228       2695.8  cuModuleGetLoadingMode  
-      0.0             3112          1      3112.0      3112.0      3112       3112          0.0  cuStreamSynchronize     
-      0.0             3090          1      3090.0      3090.0      3090       3090          0.0  cuInit                  
-      0.0             2878          1      2878.0      2878.0      2878       2878          0.0  cuStreamDestroy_v2      
-      0.0              354          1       354.0       354.0       354        354          0.0  cudaGetDeviceProperties 
++----------+-----------------+-----------+-------------+------------+----------+-----------+-------------+--------------------------+
+| Time (%) | Total Time (ns) | Num Calls |  Avg (ns)   |  Med (ns)  | Min (ns) | Max (ns)  | StdDev (ns) |           Name           |
++----------+-----------------+-----------+-------------+------------+----------+-----------+-------------+--------------------------+
+|     26.9 |      1222161863 |         7 | 174594551.9 | 41464919.0 |   115271 | 957379432 | 348142966.5 | cuLibraryLoadData        |
+|     24.1 |      1094475288 |     24004 |     45595.5 |    17574.0 |     5342 | 387141590 |   2513041.6 | cudaLaunchKernel         |
+|     14.8 |       672221287 |     26100 |     25755.6 |    17749.5 |     5749 |   9940165 |     96128.1 | cuLaunchKernel           |
+|     14.5 |       657358945 |     26700 |     24620.2 |    17014.5 |     4862 |   5719647 |     56666.1 | cuLaunchKernelEx         |
+|      4.5 |       202456359 |         5 |  40491271.8 |    33464.0 |    15673 | 202345917 |  90479497.8 | cudaMallocAsync          |
+|      3.7 |       167986214 |         3 |  55995404.7 | 39181695.0 | 10788290 | 118016229 |  55556127.9 | cudaMallocHost           |
+|      3.2 |       147620928 |      6091 |     24235.9 |    16732.0 |      233 |   1408409 |     35898.8 | cudaMemsetAsync          |
+|      2.3 |       106049963 |       306 |    346568.5 |   110789.0 |     1213 |  13096677 |    883848.5 | cudaStreamSynchronize    |
+|      1.3 |        58174878 |        28 |   2077674.2 |  1363881.0 |   227547 |  16023274 |   2924137.8 | cuModuleLoadFatBinary    |
+|      1.2 |        56507982 |        89 |    634921.1 |   606467.0 |   347356 |   2212356 |    235108.0 | cuModuleLoadData         |
+|      1.1 |        52126267 |       690 |     75545.3 |    54909.5 |      188 |   3299174 |    156672.2 | cudaMemcpyAsync          |
+|      0.8 |        36452021 |     24000 |      1518.8 |     1103.0 |      334 |    325368 |      4584.7 | cudaStreamIsCapturing    |
+|      0.3 |        14663600 |     23400 |       626.6 |      419.0 |      128 |    120334 |      1721.7 | cuKernelGetName          |
+|      0.3 |        14388768 |        12 |   1199064.0 |   407418.0 |     2578 |   6695811 |   2169660.2 | cudaFree                 |
+|      0.3 |        11643216 |         3 |   3881072.0 |  4672850.0 |  1188018 |   5782348 |   2397321.7 | cudaFreeHost             |
+|      0.2 |         8634421 |       117 |     73798.5 |    38415.0 |     9600 |   1985818 |    196798.4 | cuModuleUnload           |
+|      0.2 |         7096223 |         6 |   1182703.8 |  1096472.0 |   853101 |   1667482 |    306873.2 | cudaMalloc               |
+|      0.1 |         6149954 |       718 |      8565.4 |     1168.0 |      466 |   1938306 |     74170.0 | cudaEventCreateWithFlags |
+|      0.1 |         5255456 |         5 |   1051091.2 |    16829.0 |     9411 |   5182485 |   2309539.3 | cudaStreamCreate         |
+|      0.1 |         3265348 |        90 |     36281.6 |    11990.0 |     8038 |   1563932 |    164219.6 | cudaEventRecord          |
+|      0.0 |          733320 |        80 |      9166.5 |     9059.5 |     4127 |     25708 |      3869.8 | cuEventCreate            |
+|      0.0 |          515683 |        80 |      6446.0 |     5555.5 |     2346 |     31202 |      3685.7 | cuCtxSetCurrent          |
+|      0.0 |          504691 |       300 |      1682.3 |     1233.0 |      445 |     57621 |      3378.8 | cuStreamGetGreenCtx      |
+|      0.0 |          503814 |       718 |       701.7 |      449.5 |      416 |     30657 |      1204.2 | cudaEventDestroy         |
+|      0.0 |          294525 |        90 |      3272.5 |     2415.0 |     1452 |     21483 |      2883.3 | cudaStreamWaitEvent      |
+|      0.0 |          163617 |         1 |    163617.0 |   163617.0 |   163617 |    163617 |         0.0 | cuMemcpyAsync            |
+|      0.0 |          128260 |        80 |      1603.3 |     1068.0 |      477 |      8583 |      1598.7 | cuEventDestroy_v2        |
+|      0.0 |          121093 |       480 |       252.3 |      209.0 |      126 |      6460 |       308.6 | cuGetProcAddress_v2      |
+|      0.0 |           81134 |         5 |     16226.8 |    14296.0 |     3113 |     28986 |     10429.9 | cudaStreamDestroy        |
+|      0.0 |           51695 |         4 |     12923.8 |    15372.5 |     1492 |     19458 |      7938.3 | cudaDeviceSynchronize    |
+|      0.0 |           39678 |        13 |      3052.2 |     2200.0 |     1201 |      9311 |      2663.2 | cuLibraryGetKernel       |
+|      0.0 |           13952 |         2 |      6976.0 |     6976.0 |     3032 |     10920 |      5577.7 | cudaFreeAsync            |
+|      0.0 |           12925 |         3 |      4308.3 |     1024.0 |      524 |     11377 |      6126.7 | cuModuleGetLoadingMode   |
+|      0.0 |           10217 |         1 |     10217.0 |    10217.0 |    10217 |     10217 |         0.0 | cuStreamCreate           |
+|      0.0 |            4248 |         1 |      4248.0 |     4248.0 |     4248 |      4248 |         0.0 | cuInit                   |
+|      0.0 |            3688 |         1 |      3688.0 |     3688.0 |     3688 |      3688 |         0.0 | cuStreamSynchronize      |
+|      0.0 |            3016 |         1 |      3016.0 |     3016.0 |     3016 |      3016 |         0.0 | cuStreamDestroy_v2       |
+|      0.0 |             396 |         1 |       396.0 |      396.0 |      396 |       396 |         0.0 | cudaGetDeviceProperties  |
++----------+-----------------+-----------+-------------+------------+----------+-----------+-------------+--------------------------+
 
-Processing [Nsight/phase2b_4k_async_2slots.sqlite] with [/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/reports/osrt_sum.py]... 
+Processing [/tmp/opencode/phase2b_4k_async_2slots.sqlite] with [/tmp/opencode/nsight-2026.5.1/opt/nvidia/nsight-systems/2026.5.1/target-linux-x64/reports/cuda_gpu_mem_time_sum.py]...
+
+ ** CUDA GPU MemOps Summary (by Time) (cuda_gpu_mem_time_sum):
+
++----------+-----------------+-------+-----------+-----------+----------+----------+-------------+--------------------------------+
+| Time (%) | Total Time (ns) | Count | Avg (ns)  | Med (ns)  | Min (ns) | Max (ns) | StdDev (ns) |           Operation            |
++----------+-----------------+-------+-----------+-----------+----------+----------+-------------+--------------------------------+
+|     98.5 |      1037319709 |   302 | 3434833.5 | 3330462.0 |    14464 |  5264035 |    623826.6 | [CUDA memcpy Host-to-Device]   |
+|      1.0 |        10214807 |   301 |   33936.2 |   32288.0 |     2304 |    59424 |      6521.9 | [CUDA memcpy Device-to-Host]   |
+|      0.5 |         5664733 |  6005 |     943.3 |     800.0 |      767 |   618908 |      7977.6 | [CUDA memset]                  |
+|      0.0 |            3392 |     2 |    1696.0 |    1696.0 |     1536 |     1856 |       226.3 | [CUDA memcpy Device-to-Device] |
++----------+-----------------+-------+-----------+-----------+----------+----------+-------------+--------------------------------+
+
+Processing [/tmp/opencode/phase2b_4k_async_2slots.sqlite] with [/tmp/opencode/nsight-2026.5.1/opt/nvidia/nsight-systems/2026.5.1/target-linux-x64/reports/osrt_sum.py]...
 
  ** OS Runtime Summary (osrt_sum):
 
- Time (%)  Total Time (ns)  Num Calls   Avg (ns)     Med (ns)    Min (ns)   Max (ns)   StdDev (ns)            Name         
- --------  ---------------  ---------  -----------  -----------  --------  ----------  ------------  ----------------------
-     79.3     116737758208       7028   16610381.1     318363.5      2262  1712214559    85977057.7  pthread_cond_wait     
-     12.7      18667357548        191   97734856.3  100202111.0      1895   126072813    14982881.1  poll                  
-      5.9       8634082469         38  227212696.6     100519.0      7490  8597191977  1394492751.0  pthread_join          
-      1.2       1706182807     169722      10052.8       5744.0      1044    37637728      157189.2  ioctl                 
-      0.8       1125318146        627    1794765.8     139703.0      1236    68562231     6309310.7  read                  
-      0.1        192122530       5092      37730.3      35270.0      1002     2831297       45619.5  pthread_cond_broadcast
-      0.1         86999873          4   21749968.3   16477401.0    978995    53066076    25365192.2  fread                 
-      0.1         81589222       1859      43888.8      42930.0      1045      522463       17649.7  pthread_cond_signal   
-      0.0          7327361         31     236366.5      21077.0      1799     3048869      741814.8  mmap                  
-      0.0          6874941          8     859367.6     513180.0    252627     2067140      675993.6  pthread_rwlock_wrlock 
-      0.0          5974817         45     132773.7      74622.0      1046     1131731      241014.4  pthread_mutex_lock    
-      0.0          3069612         23     133461.4      91352.0     74613      413738       87557.5  pthread_create        
-      0.0          2022759         28      72241.4       3498.5      1123      992001      240512.7  fopen                 
-      0.0          1656024          5     331204.8       8563.0      5466     1624485      722968.5  open                  
-      0.0          1437970          4     359492.5     357186.5     77067      646530      312647.8  pthread_cond_timedwait
-      0.0           733527          8      91690.9     108761.5     19603      137078       46477.4  pthread_rwlock_rdlock 
-      0.0           537721         21      25605.8       8145.0      1135      354948       76298.5  fclose                
-      0.0           392335         16      24520.9      25325.5     17027       34670        6118.5  prctl                 
-      0.0           326427          6      54404.5       4140.0      1068      305229      122925.2  close                 
-      0.0           118172          4      29543.0      31353.0      1566       53900       25909.2  pipe2                 
-      0.0            86050         10       8605.0       4929.5      2577       35212       10145.8  fgets                 
-      0.0            84048          5      16809.6      23835.0      1256       31423       14197.0  write                 
-      0.0            41774          2      20887.0      20887.0      1032       40742       28079.2  fflush                
-      0.0            25247          1      25247.0      25247.0     25247       25247           0.0  ftruncate             
-      0.0            23929          1      23929.0      23929.0     23929       23929           0.0  open64                
-      0.0            19983         14       1427.4       1168.5      1005        4561         917.6  munmap                
-      0.0            18454          2       9227.0       9227.0      5074       13380        5873.2  connect               
-      0.0            13520          3       4506.7       4904.0      1406        7210        2922.3  fwrite                
-      0.0            12026          2       6013.0       6013.0      1226       10800        6769.8  socket                
-      0.0            11660          3       3886.7       2744.0      1430        7486        3185.6  fstat64               
-      0.0            10861          6       1810.2       1616.0      1300        3067         635.2  fcntl                 
-      0.0             1769          1       1769.0       1769.0      1769        1769           0.0  fcntl64               
-      0.0             1541          1       1541.0       1541.0      1541        1541           0.0  fileno                
++----------+-----------------+-----------+-------------+-------------+----------+------------+--------------+------------------------+
+| Time (%) | Total Time (ns) | Num Calls |  Avg (ns)   |  Med (ns)   | Min (ns) |  Max (ns)  | StdDev (ns)  |          Name          |
++----------+-----------------+-----------+-------------+-------------+----------+------------+--------------+------------------------+
+|     86.7 |    208513713211 |      3563 |  58521951.5 |    330169.0 |     3326 | 6923212851 |  456497782.2 | pthread_cond_wait      |
+|      8.7 |     20941173540 |       214 |  97855951.1 | 100191751.5 |     2292 |  102345986 |   13317030.4 | poll                   |
+|      3.7 |      8911393161 |        38 | 234510346.3 |    141128.0 |    13449 | 8867635172 | 1438332421.3 | pthread_join           |
+|      0.5 |      1148139895 |     85872 |     13370.4 |      5801.0 |     1265 |   89651798 |     371431.1 | ioctl                  |
+|      0.3 |       741694163 |       327 |   2268177.9 |     80187.0 |     1309 |  125573009 |   11175603.7 | read                   |
+|      0.1 |       144293545 |         4 |  36073386.3 |  35771325.0 |  1264923 |   71485972 |   39891238.0 | fread                  |
+|      0.0 |       100565677 |      2963 |     33940.5 |     33215.0 |     1002 |     305430 |      26139.6 | pthread_cond_broadcast |
+|      0.0 |        43077078 |        43 |   1001792.5 |    125568.0 |     1703 |   10998657 |    2352534.9 | pthread_mutex_lock     |
+|      0.0 |        41135885 |       974 |     42234.0 |     41299.5 |     1016 |     364698 |      20006.6 | pthread_cond_signal    |
+|      0.0 |         9529676 |        23 |    414333.7 |    131328.0 |    94069 |    2814903 |     647406.1 | pthread_create         |
+|      0.0 |         7840148 |        31 |    252908.0 |     27815.0 |     5473 |    3062219 |     744765.4 | mmap                   |
+|      0.0 |         7330731 |         4 |   1832682.8 |    225370.0 |   131756 |    6748235 |    3277585.7 | pthread_cond_timedwait |
+|      0.0 |         3404442 |        29 |    117394.6 |      8161.0 |     1142 |    1534101 |     386970.8 | fopen                  |
+|      0.0 |         2009499 |         5 |    401899.8 |     15514.0 |     3545 |    1952201 |     866676.3 | open                   |
+|      0.0 |         1707440 |         5 |    341488.0 |    254176.0 |    80308 |     589477 |     213125.3 | pthread_rwlock_wrlock  |
+|      0.0 |          868310 |        22 |     39468.6 |      8537.0 |     1280 |     633546 |     133432.8 | fclose                 |
+|      0.0 |          556763 |         6 |     92793.8 |      8883.5 |     1493 |     518352 |     208562.0 | close                  |
+|      0.0 |          440833 |        16 |     27552.1 |     26741.5 |     3814 |      41966 |       9385.4 | prctl                  |
+|      0.0 |          237212 |         3 |     79070.7 |     87641.0 |    53797 |      95774 |      22262.2 | pthread_rwlock_rdlock  |
+|      0.0 |          141752 |         2 |     70876.0 |     70876.0 |     1948 |     139804 |      97478.9 | socket                 |
+|      0.0 |           95871 |        10 |      9587.1 |      5724.5 |     2556 |      35808 |      10332.5 | fgets                  |
+|      0.0 |           85739 |         5 |     17147.8 |     22488.0 |     1437 |      30925 |      13963.3 | write                  |
+|      0.0 |           48411 |        20 |      2420.6 |      1894.0 |     1528 |       7245 |       1500.9 | munmap                 |
+|      0.0 |           46777 |         1 |     46777.0 |     46777.0 |    46777 |      46777 |          0.0 | ftruncate              |
+|      0.0 |           34693 |         4 |      8673.3 |      1575.5 |     1307 |      30235 |      14376.7 | fflush                 |
+|      0.0 |           32955 |         2 |     16477.5 |     16477.5 |     6260 |      26695 |      14449.7 | connect                |
+|      0.0 |           32282 |         4 |      8070.5 |      8312.0 |     3044 |      12614 |       3939.1 | pipe2                  |
+|      0.0 |           18972 |         3 |      6324.0 |      4658.0 |     2917 |      11397 |       4478.8 | fwrite                 |
+|      0.0 |           15870 |         1 |     15870.0 |     15870.0 |    15870 |      15870 |          0.0 | open64                 |
+|      0.0 |           14644 |         5 |      2928.8 |      1659.0 |     1163 |       8633 |       3207.9 | fstat64                |
+|      0.0 |           13700 |         6 |      2283.3 |      2143.5 |     1371 |       4055 |       1006.5 | fcntl                  |
+|      0.0 |            2982 |         1 |      2982.0 |      2982.0 |     2982 |       2982 |          0.0 | fileno                 |
+|      0.0 |            1430 |         1 |      1430.0 |      1430.0 |     1430 |       1430 |          0.0 | fcntl64                |
++----------+-----------------+-----------+-------------+-------------+----------+------------+--------------+------------------------+
 

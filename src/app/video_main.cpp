@@ -18,6 +18,7 @@
 #include "road_damage/postprocess_cpu.hpp"
 #include "road_damage/preprocess_GPU.hpp"
 #include "road_damage/preprocess_cpu.hpp"
+#include "road_damage/preprocess_cv.hpp"
 #include "road_damage/tensorrt_backend.hpp"
 
 namespace {
@@ -30,6 +31,20 @@ const cv::Scalar kColors[] = {
 constexpr int kInputWidth = 640;
 constexpr int kInputHeight = 640;
 
+enum class PreprocessMode { kGpu, kCpu, kCvFloat, kCvU8 };
+
+bool is_cpu_preprocess(PreprocessMode mode) { return mode != PreprocessMode::kGpu; }
+
+const char* preprocess_label(PreprocessMode mode) {
+    switch (mode) {
+        case PreprocessMode::kGpu: return "GPU fused";
+        case PreprocessMode::kCpu: return "CPU hand-written";
+        case PreprocessMode::kCvFloat: return "OpenCV float";
+        case PreprocessMode::kCvU8: return "OpenCV u8";
+    }
+    return "unknown";
+}
+
 struct Options {
     std::string video_path;
     std::string engine_path = "models/best.engine";
@@ -40,7 +55,7 @@ struct Options {
     int warmup_frames = 5;
     int print_detections = 0;  // print first N frames' detections
     std::string dump_path;     // optional JSONL per-frame detection dump
-    bool cpu_preprocess = false;
+    PreprocessMode preprocess = PreprocessMode::kGpu;
     bool write_video = true;
     bool display = false;
 };
@@ -127,7 +142,7 @@ void usage(const char* argv0) {
               << " --video PATH [--engine PATH] [--out PATH] [--conf 0.25] [--iou 0.45]\n"
               << "       [--max-frames N] [--warmup N] [--no-write] [--display]\n"
               << "       [--print-detections N] [--dump-detections PATH]\n"
-              << "       [--preprocess cpu|gpu]\n"
+              << "       [--preprocess cpu|cv|cv-float|cv-u8|gpu]\n"
               << "\n"
               << "  --video PATH    local MP4/RTSP input\n"
               << "  --engine PATH   TensorRT engine (default models/best.engine)\n"
@@ -138,8 +153,8 @@ void usage(const char* argv0) {
               << "  --display       show frames with cv::imshow (requires a display)\n"
               << "  --print-detections N  print detections for the first N frames\n"
               << "  --dump-detections PATH  write per-frame detections as JSONL\n"
-              << "  --preprocess cpu|gpu  CPU reference or fused GPU preprocessing "
-                 "(default gpu)\n";
+              << "  --preprocess MODE  cpu=hand-written, cv=OpenCV u8, cv-float=OpenCV FP32, "
+                 "gpu=fused kernel (default gpu)\n";
 }
 
 bool parse_options(int argc, char** argv, Options& options) {
@@ -174,11 +189,15 @@ bool parse_options(int argc, char** argv, Options& options) {
         } else if (arg == "--preprocess") {
             const std::string mode = need_value("--preprocess");
             if (mode == "cpu") {
-                options.cpu_preprocess = true;
+                options.preprocess = PreprocessMode::kCpu;
+            } else if (mode == "cv") {
+                options.preprocess = PreprocessMode::kCvU8;
+            } else if (mode == "cv-float") {
+                options.preprocess = PreprocessMode::kCvFloat;
             } else if (mode == "gpu") {
-                options.cpu_preprocess = false;
+                options.preprocess = PreprocessMode::kGpu;
             } else {
-                std::cerr << "--preprocess must be cpu or gpu\n";
+                std::cerr << "--preprocess must be cpu, cv, cv-float, or gpu\n";
                 return false;
             }
         } else if (arg == "--no-write") {
@@ -316,8 +335,9 @@ int main(int argc, char** argv) {
     bool have_meta = false;
 
     DeviceBuffer device_source;
+    const bool cpu_preprocess = is_cpu_preprocess(options.preprocess);
     std::vector<float> cpu_input;
-    if (options.cpu_preprocess) {
+    if (cpu_preprocess) {
         cpu_input.resize(static_cast<std::size_t>(kInputWidth) *
                          static_cast<std::size_t>(kInputHeight) * 3U);
     }
@@ -332,15 +352,13 @@ int main(int argc, char** argv) {
 
     trt::TensorView in_view;
     in_view.dtype = nvinfer1::DataType::kFLOAT;
-    in_view.memType = options.cpu_preprocess ? trt::MemoryType::kCPU
-                                             : trt::MemoryType::kGPU;
+    in_view.memType = cpu_preprocess ? trt::MemoryType::kCPU : trt::MemoryType::kGPU;
     in_view.dims.nbDims = 4;
     in_view.dims.d[0] = 1;
     in_view.dims.d[1] = 3;
     in_view.dims.d[2] = kInputHeight;
     in_view.dims.d[3] = kInputWidth;
-    in_view.data = options.cpu_preprocess ? static_cast<void*>(cpu_input.data())
-                                          : input_buffer;
+    in_view.data = cpu_preprocess ? static_cast<void*>(cpu_input.data()) : input_buffer;
 
     trt::TensorView out_view;
     out_view.dtype = nvinfer1::DataType::kFLOAT;
@@ -428,11 +446,20 @@ int main(int argc, char** argv) {
         float transfer_preprocess_ms = 0.0f;
         float infer_ms = 0.0f;
 
-        if (options.cpu_preprocess) {
+        if (options.preprocess != PreprocessMode::kGpu) {
             const rd::ImageBgr8 view{frame.data, frame.width, frame.height, frame.stride};
             const auto p0 = std::chrono::steady_clock::now();
-            rd::preprocess_bgr8_to_nchw_f32_letterbox(view, spec, meta, 114.0f,
-                                                      cpu_input.data(), cpu_input.size());
+            if (options.preprocess == PreprocessMode::kCpu) {
+                rd::preprocess_bgr8_to_nchw_f32_letterbox(view, spec, meta, 114.0f,
+                                                          cpu_input.data(), cpu_input.size());
+            } else {
+                const auto source =
+                    (options.preprocess == PreprocessMode::kCvFloat)
+                        ? rd::CvInterpolationSource::kFloat32
+                        : rd::CvInterpolationSource::kUint8;
+                rd::preprocess_bgr8_to_nchw_f32_letterbox_cv(
+                    view, spec, meta, 114.0f, cpu_input.data(), cpu_input.size(), source);
+            }
             const auto p1 = std::chrono::steady_clock::now();
             transfer_preprocess_ms = static_cast<float>(elapsed_ms(p0, p1));
 
@@ -595,8 +622,7 @@ int main(int argc, char** argv) {
     }
 
     std::cout << "engine     : " << options.engine_path << "\n";
-    std::cout << "preprocess : "
-              << (options.cpu_preprocess ? "CPU hand-written" : "GPU fused") << "\n";
+    std::cout << "preprocess : " << preprocess_label(options.preprocess) << "\n";
     std::cout << "frames     : " << total_frames << " total, " << measured_frames
               << " measured, " << options.warmup_frames << " warmup\n";
     std::cout << "detections : " << total_detections;
@@ -606,7 +632,7 @@ int main(int argc, char** argv) {
     std::cout << "\n";
     std::cout << "timing     :\n";
     print_stage("decode", samples.decode);
-    print_stage(options.cpu_preprocess ? "CPU preprocess" : "H2D+preprocess",
+    print_stage(is_cpu_preprocess(options.preprocess) ? "CPU preprocess" : "H2D+preprocess",
                 samples.transfer_preprocess);
     print_stage("infer", samples.infer);
     print_stage("postprocess", samples.postprocess);
