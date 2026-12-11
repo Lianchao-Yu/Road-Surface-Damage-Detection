@@ -4,6 +4,7 @@
 #include "road_damage/frame_queue.hpp"
 #include "road_damage/frame_slot.hpp"
 #include "road_damage/io/video_source.hpp"
+#include "road_damage/nvtx_utils.hpp"
 #include "road_damage/postprocess_cpu.hpp"
 #include "road_damage/preprocess_GPU.hpp"
 #include "road_damage/shared_data.hpp"
@@ -474,6 +475,7 @@ private:
 
     void decodeWorker() {
         int frames_read = 0;
+        std::uint64_t next_frame_id = 0;
         while (!stop_requested) {
             if (cfg.max_frames > 0 && frames_read >= cfg.max_frames) {
                 break;
@@ -484,6 +486,7 @@ private:
                 break;
             }
 
+            rd::detail::NvtxRange decode_range("decode", next_frame_id++);
             const auto start = Clock::now();
             io::VideoFrame frame;
             const io::ReadStatus status = source->read(frame);
@@ -540,47 +543,61 @@ private:
                 break;
             }
 
+            rd::detail::NvtxRange gpu_range("gpu", slot->frame_id);
             const auto start = Clock::now();
             const std::size_t bytes =
                 slot->src_stride * static_cast<std::size_t>(slot->height);
 
-            const cudaError_t copy_status =
-                cudaMemcpyAsync(slot->d_bgr, slot->h_bgr, bytes, cudaMemcpyHostToDevice,
-                                stream);
-            if (copy_status != cudaSuccess) {
-                fail(std::string("H2D failed: ") + cudaGetErrorString(copy_status));
-                break;
+            {
+                rd::detail::NvtxRange preprocess_range("preprocess", slot->frame_id);
+                const cudaError_t copy_status =
+                    cudaMemcpyAsync(slot->d_bgr, slot->h_bgr, bytes,
+                                    cudaMemcpyHostToDevice, stream);
+                if (copy_status != cudaSuccess) {
+                    fail(std::string("H2D failed: ") + cudaGetErrorString(copy_status));
+                    break;
+                }
+
+                if (!fused_k1::launchFusedPreprocess(
+                        static_cast<const std::uint8_t*>(slot->d_bgr),
+                        static_cast<float*>(input_buffer), letterbox, stream,
+                        slot->src_stride)) {
+                    fail("GPU preprocess launch failed");
+                    break;
+                }
             }
 
-            if (!fused_k1::launchFusedPreprocess(
-                    static_cast<const std::uint8_t*>(slot->d_bgr),
-                    static_cast<float*>(input_buffer), letterbox, stream, slot->src_stride)) {
-                fail("GPU preprocess launch failed");
-                break;
-            }
-
-            if (!backend.TensorInfer(inputs, outputs)) {
-                fail("TensorRT inference failed");
-                break;
+            {
+                rd::detail::NvtxRange infer_range("infer", slot->frame_id);
+                if (!backend.TensorInfer(inputs, outputs)) {
+                    fail("TensorRT inference failed");
+                    break;
+                }
             }
 
             const auto infer_end = Clock::now();
             slot->infer_ms = elapsed_ms(start, infer_end);
 
             const auto post_start = Clock::now();
-            std::vector<Detection> detections =
-                postprocessing::PostProcessing_yolo(outputs, letterbox, cfg.conf_threshold,
-                                                    cfg.iou_threshold);
+            std::vector<Detection> detections;
+            {
+                rd::detail::NvtxRange post_range("post", slot->frame_id);
+                detections =
+                    postprocessing::PostProcessing_yolo(outputs, letterbox,
+                                                        cfg.conf_threshold, cfg.iou_threshold);
+                if (!dumper.write(slot->frame_id, slot->pts_us, detections)) {
+                    fail("failed to write detection dump");
+                    break;
+                }
+            }
             slot->postprocess_ms = elapsed_ms(post_start, Clock::now());
 
-            if (!dumper.write(slot->frame_id, slot->pts_us, detections)) {
-                fail("failed to write detection dump");
-                break;
-            }
-
             const auto draw_start = Clock::now();
-            cv::Mat canvas = slot->wrapAsMat();
-            draw_detections(canvas, detections, slot->frame_id);
+            {
+                rd::detail::NvtxRange draw_range("draw", slot->frame_id);
+                cv::Mat canvas = slot->wrapAsMat();
+                draw_detections(canvas, detections, slot->frame_id);
+            }
             slot->draw_ms = elapsed_ms(draw_start, Clock::now());
 
             {
@@ -605,6 +622,7 @@ private:
                 break;
             }
 
+            rd::detail::NvtxRange encode_range("encode", slot->frame_id);
             const auto start = Clock::now();
             if (writer.isOpened()) {
                 writer.write(slot->wrapAsMat());

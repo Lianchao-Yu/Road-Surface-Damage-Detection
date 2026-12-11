@@ -65,6 +65,32 @@ Nsight/phase2b_4k_async_2slots_stats.txt
 The 300-frame 4K capture shows a large amount of GPU idle time while the
 decoder runs.
 
+### Sync vs Async 5-frame timeline
+
+NVTX ranges carry frame IDs (`decode/preprocess/infer/post/draw/encode
+frame=N`). The 720p captures use 120 frames; the timeline plots steady-state
+F100-F104 with a shared 0-55 ms x-axis:
+
+| File | Mode | 5-frame window | CPU Decode || GPU Execution |
+|---|---|---:|---:|
+| `Nsight/sync_720p_timeline.png` | Sync | 51.73 ms | 0.00 ms |
+| `Nsight/async_720p_timeline.png` | Async 2 slots | 52.15 ms | 3.39 ms |
+
+The overlap is computed as:
+
+```text
+T_overlap = |D ∩ (K ∪ M)|
+D = union of CPU decode ranges
+K = union of GPU kernel ranges
+M = union of GPU memcpy ranges
+```
+
+The green overlap row and bands mark the measured intersection. Earlier F3-F7
+used startup frames, which made the async window look much longer; at F100-F104
+both windows are about 52 ms. The empty Encoder track is omitted because the
+captures use `--no-write`. Full reports:
+`Nsight/sync_720p_120f.nsys-rep` and `Nsight/async_720p_120f.nsys-rep`.
+
 ## Conclusions
 
 - Without encoding, async gains grow with resolution because decode overlaps

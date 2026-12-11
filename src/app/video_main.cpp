@@ -19,6 +19,7 @@
 #include "road_damage/preprocess_GPU.hpp"
 #include "road_damage/preprocess_cpu.hpp"
 #include "road_damage/preprocess_cv.hpp"
+#include "road_damage/nvtx_utils.hpp"
 #include "road_damage/tensorrt_backend.hpp"
 
 namespace {
@@ -400,8 +401,13 @@ int main(int argc, char** argv) {
         }
 
         const auto t0 = std::chrono::steady_clock::now();
+        const std::uint64_t frame_number = static_cast<std::uint64_t>(total_frames);
         rd::io::VideoFrame frame;
-        const rd::io::ReadStatus status = source.read(frame);
+        rd::io::ReadStatus status;
+        {
+            rd::detail::NvtxRange decode_range("decode", frame_number);
+            status = source.read(frame);
+        }
         const auto t1 = std::chrono::steady_clock::now();
         if (status == rd::io::ReadStatus::kEndOfStream) {
             break;
@@ -449,79 +455,92 @@ int main(int argc, char** argv) {
         if (options.preprocess != PreprocessMode::kGpu) {
             const rd::ImageBgr8 view{frame.data, frame.width, frame.height, frame.stride};
             const auto p0 = std::chrono::steady_clock::now();
-            if (options.preprocess == PreprocessMode::kCpu) {
-                rd::preprocess_bgr8_to_nchw_f32_letterbox(view, spec, meta, 114.0f,
-                                                          cpu_input.data(), cpu_input.size());
-            } else {
-                const auto source =
-                    (options.preprocess == PreprocessMode::kCvFloat)
-                        ? rd::CvInterpolationSource::kFloat32
-                        : rd::CvInterpolationSource::kUint8;
-                rd::preprocess_bgr8_to_nchw_f32_letterbox_cv(
-                    view, spec, meta, 114.0f, cpu_input.data(), cpu_input.size(), source);
+            {
+                rd::detail::NvtxRange preprocess_range("preprocess", frame.frame_id);
+                if (options.preprocess == PreprocessMode::kCpu) {
+                    rd::preprocess_bgr8_to_nchw_f32_letterbox(view, spec, meta, 114.0f,
+                                                              cpu_input.data(),
+                                                              cpu_input.size());
+                } else {
+                    const auto source =
+                        (options.preprocess == PreprocessMode::kCvFloat)
+                            ? rd::CvInterpolationSource::kFloat32
+                            : rd::CvInterpolationSource::kUint8;
+                    rd::preprocess_bgr8_to_nchw_f32_letterbox_cv(
+                        view, spec, meta, 114.0f, cpu_input.data(), cpu_input.size(), source);
+                }
             }
             const auto p1 = std::chrono::steady_clock::now();
             transfer_preprocess_ms = static_cast<float>(elapsed_ms(p0, p1));
 
-            if (!backend.TensorInfer(inputs, outputs)) {
-                std::cerr << "TensorRT inference failed\n";
-                failed = true;
-                stop_requested = true;
-                break;
+            {
+                rd::detail::NvtxRange infer_range("infer", frame.frame_id);
+                if (!backend.TensorInfer(inputs, outputs)) {
+                    std::cerr << "TensorRT inference failed\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
             }
             const auto p2 = std::chrono::steady_clock::now();
             infer_ms = static_cast<float>(elapsed_ms(p1, p2));
         } else {
-            // H2D must upload the full row stride, not just width * 3 bytes.
-            const std::size_t source_bytes =
-                static_cast<std::size_t>(frame.stride) *
-                static_cast<std::size_t>(frame.height);
-            if (!device_source.ensure(source_bytes)) {
-                std::cerr << "failed to allocate GPU source buffer\n";
-                failed = true;
-                stop_requested = true;
-                break;
+            {
+                rd::detail::NvtxRange preprocess_range("preprocess", frame.frame_id);
+                // H2D must upload the full row stride, not just width * 3 bytes.
+                const std::size_t source_bytes =
+                    static_cast<std::size_t>(frame.stride) *
+                    static_cast<std::size_t>(frame.height);
+                if (!device_source.ensure(source_bytes)) {
+                    std::cerr << "failed to allocate GPU source buffer\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
+
+                if (cudaEventRecord(event_start, stream) != cudaSuccess ||
+                    cudaMemcpyAsync(device_source.ptr, frame.data, source_bytes,
+                                    cudaMemcpyHostToDevice, stream) != cudaSuccess) {
+                    std::cerr << "H2D copy failed\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
+
+                // Reuse the backend's execution stream and preallocated input
+                // tensor. This preserves H2D -> preprocess -> TensorRT ordering
+                // without any cross-stream event/synchronization.
+                if (!fused_k1::launchFusedPreprocess(
+                        static_cast<const std::uint8_t*>(device_source.ptr),
+                        static_cast<float*>(input_buffer), meta, stream,
+                        static_cast<std::size_t>(frame.stride))) {
+                    std::cerr << "GPU preprocess launch failed\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
+                if (cudaEventRecord(event_preprocess_done, stream) != cudaSuccess) {
+                    std::cerr << "failed to record preprocess event\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
             }
 
-            if (cudaEventRecord(event_start, stream) != cudaSuccess ||
-                cudaMemcpyAsync(device_source.ptr, frame.data, source_bytes,
-                                cudaMemcpyHostToDevice, stream) != cudaSuccess) {
-                std::cerr << "H2D copy failed\n";
-                failed = true;
-                stop_requested = true;
-                break;
-            }
-
-            // Reuse the backend's execution stream and preallocated input
-            // tensor. This preserves H2D -> preprocess -> TensorRT ordering
-            // without any cross-stream event/synchronization.
-            if (!fused_k1::launchFusedPreprocess(
-                    static_cast<const std::uint8_t*>(device_source.ptr),
-                    static_cast<float*>(input_buffer), meta, stream,
-                    static_cast<std::size_t>(frame.stride))) {
-                std::cerr << "GPU preprocess launch failed\n";
-                failed = true;
-                stop_requested = true;
-                break;
-            }
-            if (cudaEventRecord(event_preprocess_done, stream) != cudaSuccess) {
-                std::cerr << "failed to record preprocess event\n";
-                failed = true;
-                stop_requested = true;
-                break;
-            }
-
-            if (!backend.TensorInfer(inputs, outputs)) {
-                std::cerr << "TensorRT inference failed\n";
-                failed = true;
-                stop_requested = true;
-                break;
-            }
-            if (cudaEventRecord(event_infer_done, stream) != cudaSuccess) {
-                std::cerr << "failed to record inference event\n";
-                failed = true;
-                stop_requested = true;
-                break;
+            {
+                rd::detail::NvtxRange infer_range("infer", frame.frame_id);
+                if (!backend.TensorInfer(inputs, outputs)) {
+                    std::cerr << "TensorRT inference failed\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
+                if (cudaEventRecord(event_infer_done, stream) != cudaSuccess) {
+                    std::cerr << "failed to record inference event\n";
+                    failed = true;
+                    stop_requested = true;
+                    break;
+                }
             }
 
             // Read CUDA event timings after TensorInfer() has synchronized the
@@ -539,26 +558,39 @@ int main(int argc, char** argv) {
         }
         const auto t2 = std::chrono::steady_clock::now();
 
-        std::vector<Detection> detections =
-            postprocessing::PostProcessing_yolo(outputs, meta, options.conf, options.iou);
-        const auto t3 = std::chrono::steady_clock::now();
+        std::vector<Detection> detections;
+        std::chrono::steady_clock::time_point t3;
+        {
+            rd::detail::NvtxRange post_range("post", frame.frame_id);
+            detections =
+                postprocessing::PostProcessing_yolo(outputs, meta, options.conf, options.iou);
+            t3 = std::chrono::steady_clock::now();
 
-        if (!dumper.write(frame.frame_id, frame.pts_us, detections)) {
-            std::cerr << "failed to write detection dump: " << options.dump_path << "\n";
-            failed = true;
-            stop_requested = true;
-            break;
+            if (!dumper.write(frame.frame_id, frame.pts_us, detections)) {
+                std::cerr << "failed to write detection dump: " << options.dump_path << "\n";
+                failed = true;
+                stop_requested = true;
+                break;
+            }
         }
 
-        draw_frame(frame, detections, colors, canvas_ready, canvas);
-        const auto t4 = std::chrono::steady_clock::now();
+        std::chrono::steady_clock::time_point t4;
+        {
+            rd::detail::NvtxRange draw_range("draw", frame.frame_id);
+            draw_frame(frame, detections, colors, canvas_ready, canvas);
+            t4 = std::chrono::steady_clock::now();
+        }
 
         bool wrote_frame = false;
-        if (writer_enabled && writer_ready) {
-            writer.write(canvas);
-            wrote_frame = true;
+        std::chrono::steady_clock::time_point t5;
+        {
+            rd::detail::NvtxRange encode_range("encode", frame.frame_id);
+            if (writer_enabled && writer_ready) {
+                writer.write(canvas);
+                wrote_frame = true;
+            }
+            t5 = std::chrono::steady_clock::now();
         }
-        const auto t5 = std::chrono::steady_clock::now();
 
         if (display_enabled) {
             try {

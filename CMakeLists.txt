@@ -45,6 +45,13 @@ if(RD_ENABLE_CUDA)
     # Ubuntu ships CUDA 12.4 headers in /usr/include while the build uses 13.5.
     # Put the 13.5 include directory first so <cuda_runtime_api.h> matches libcudart.
     include_directories(BEFORE "${CUDAToolkit_INCLUDE_DIRS}")
+
+    find_library(NVTX_LIBRARY NAMES nvToolsExt)
+    if(NVTX_LIBRARY)
+        message(STATUS "  NVTX      : ${NVTX_LIBRARY}")
+    else()
+        message(STATUS "  NVTX      : not found (markers disabled)")
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -180,6 +187,10 @@ if(TARGET rd_io AND TARGET rd_cuda AND TARGET rd_trt AND OpenCV_FOUND)
         rd_trt
         ${OpenCV_LIBS}
     )
+    if(NVTX_LIBRARY)
+        target_compile_definitions(road_damage_video PRIVATE RD_WITH_NVTX=1)
+        target_link_libraries(road_damage_video PRIVATE ${NVTX_LIBRARY})
+    endif()
     rd_set_warnings(road_damage_video)
     message(STATUS "road_damage_video: enabled")
 else()
@@ -203,6 +214,10 @@ if(TARGET rd_io AND TARGET rd_cuda AND TARGET rd_trt AND OpenCV_FOUND)
         ${OpenCV_LIBS}
     )
     target_compile_definitions(rd_pipeline PUBLIC RD_WITH_ASYNC_PIPELINE=1)
+    if(NVTX_LIBRARY)
+        target_compile_definitions(rd_pipeline PUBLIC RD_WITH_NVTX=1)
+        target_link_libraries(rd_pipeline PUBLIC ${NVTX_LIBRARY})
+    endif()
     rd_set_warnings(rd_pipeline)
 
     add_executable(road_damage_async src/app/async_video_main.cpp)
